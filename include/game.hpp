@@ -13,6 +13,9 @@ struct GameState
 
     float playerX = 80.0f;
     float playerY = 60.0f;
+
+    float velocityY = 0.0f;
+    bool onGround = false;
 };
 
 void gameInit(GameState& game);

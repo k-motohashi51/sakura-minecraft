@@ -21,28 +21,26 @@ void gameUpdate(
 {
     deltaTime = std::min(deltaTime, 0.1f);
 
+    // ジャンプ
+    if (input.jump && game.onGround) {
+        game.velocityY = -JUMP_SPEED;
+        game.onGround = false;
+    }
+
+    // 重力
+    game.velocityY += GRAVITY * deltaTime;
+
+    // X方向の移動
     float newX =
         game.playerX +
         input.moveX * PLAYER_SPEED * deltaTime;
 
-    float newY =
-        game.playerY +
-        input.moveY * PLAYER_SPEED * deltaTime;
-
-    // 画面内に制限
     newX = std::clamp(
         newX,
         0.0f,
         static_cast<float>(GAME_WIDTH - PLAYER_SIZE)
     );
 
-    newY = std::clamp(
-        newY,
-        0.0f,
-        static_cast<float>(GAME_HEIGHT - PLAYER_SIZE)
-    );
-
-    // X方向
     if (!collidesWithWorld(
             game.world,
             newX,
@@ -50,12 +48,33 @@ void gameUpdate(
         game.playerX = newX;
     }
 
-    // Y方向
+    // Y方向の移動
+    float newY =
+        game.playerY +
+        game.velocityY * deltaTime;
+
+    newY = std::clamp(
+        newY,
+        0.0f,
+        static_cast<float>(GAME_HEIGHT - PLAYER_SIZE)
+    );
+
+    game.onGround = false;
+
     if (!collidesWithWorld(
             game.world,
             game.playerX,
             newY)) {
+
         game.playerY = newY;
+
+    } else {
+        // 下向きに移動して衝突した = 地面
+        if (game.velocityY > 0.0f) {
+            game.onGround = true;
+        }
+
+        game.velocityY = 0.0f;
     }
 
     clearScreen(framebuffer, 0x202020);
