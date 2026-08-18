@@ -1,4 +1,4 @@
-// game.hpp
+// config.hpp
 
 #pragma once
 
