@@ -3,17 +3,38 @@ cmake_minimum_required(VERSION 3.20)
 project(sakura_game LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(SDL3 CONFIG REQUIRED)
 
+# ゲーム本体
+add_library(sakura_core
+    src/game.cpp
+)
+
+target_include_directories(sakura_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# PC版
 add_executable(sakura_pc
     platform/pc/main.cpp
 )
 
-target_link_libraries(sakura_pc PRIVATE SDL3::SDL3)
+target_link_libraries(sakura_pc PRIVATE
+    sakura_core
+    SDL3::SDL3
+)
 
+# ゲームパッド確認用
 add_executable(gamepad_test
     platform/pc/gamepad_test.cpp
 )
 
-target_link_libraries(gamepad_test PRIVATE SDL3::SDL3)
+target_include_directories(gamepad_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(gamepad_test PRIVATE
+    SDL3::SDL3
+)

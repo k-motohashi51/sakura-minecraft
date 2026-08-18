@@ -1,8 +1,9 @@
 #include <SDL3/SDL.h>
 #include <cstdint>
+#include "game.hpp"
 
-constexpr int WIDTH  = 160;
-constexpr int HEIGHT = 120;
+constexpr int WIDTH  = GAME_WIDTH;
+constexpr int HEIGHT = GAME_HEIGHT;
 
 static uint32_t framebuffer[WIDTH * HEIGHT];
 

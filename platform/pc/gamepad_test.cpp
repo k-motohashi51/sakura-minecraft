@@ -4,22 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-struct GamepadState
-{
-    float moveX;
-    float moveY;
-
-    float lookX;
-    float lookY;
-
-    float leftTrigger;
-    float rightTrigger;
-
-    bool jump;
-    bool inventory;
-    bool placeBlock;
-    bool breakBlock;
-};
+#include "input.hpp"
 
 float normalizeStick(Sint16 raw)
 {
