@@ -8,6 +8,8 @@
 constexpr int GAME_WIDTH = 160;
 constexpr int GAME_HEIGHT = 120;
 
+constexpr float PLAYER_SPEED = 50.0f;
+
 struct GameState
 {
     float playerX = 80.0f;
@@ -17,5 +19,6 @@ struct GameState
 void gameUpdate(
     GameState& game,
     const GamepadState& input,
+    float deltaTime,
     uint32_t* framebuffer
 );

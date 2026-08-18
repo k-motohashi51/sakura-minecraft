@@ -2,13 +2,15 @@
 
 #include "game.hpp"
 
+
 void gameUpdate(
     GameState& game,
     const GamepadState& input,
+    float deltaTime,
     uint32_t* framebuffer)
 {
-    game.playerX += input.moveX;
-    game.playerY += input.moveY;
+    game.playerX += input.moveX * PLAYER_SPEED * deltaTime;
+    game.playerY += input.moveY * PLAYER_SPEED * deltaTime;
 
     for (int i = 0; i < GAME_WIDTH * GAME_HEIGHT; ++i) {
         framebuffer[i] = 0x202020;

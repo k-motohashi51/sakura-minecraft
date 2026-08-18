@@ -90,7 +90,18 @@ int main()
 
     bool running = true;
 
+    Uint64 previousTime = SDL_GetTicks();
+
     while (running) {
+        // ===
+        Uint64 currentTime = SDL_GetTicks();
+
+        float deltaTime =
+            static_cast<float>(currentTime - previousTime) / 1000.0f;
+
+        previousTime = currentTime;
+        // ===
+
         SDL_Event event;
 
         while (SDL_PollEvent(&event)) {
@@ -110,6 +121,7 @@ int main()
         gameUpdate(
             game,
             input,
+            deltaTime,
             framebuffer
         );
 
