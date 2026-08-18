@@ -44,3 +44,17 @@ void generateWorld(World& world)
         setBlock(world, x, 14, BlockType::Stone);
     }
 }
+
+bool isSolid(BlockType block)
+{
+    switch (block) {
+    case BlockType::Grass:
+    case BlockType::Dirt:
+    case BlockType::Stone:
+        return true;
+
+    case BlockType::Air:
+    default:
+        return false;
+    }
+}

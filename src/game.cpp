@@ -23,13 +23,13 @@ void gameUpdate(
     game.playerX = std::clamp(
         game.playerX,
         0.0f,
-        static_cast<float>(GAME_WIDTH - 4)
+        static_cast<float>(GAME_WIDTH - PLAYER_SIZE)
     );
 
     game.playerY = std::clamp(
         game.playerY,
         0.0f,
-        static_cast<float>(GAME_HEIGHT - 4)
+        static_cast<float>(GAME_HEIGHT - PLAYER_SIZE)
     );
 
     clearScreen(framebuffer, 0x202020);
@@ -61,10 +61,10 @@ void gameUpdate(
 
             drawRect(
                 framebuffer,
-                x * 8,
-                y * 8,
-                8,
-                8,
+                x * BLOCK_SIZE,
+                y * BLOCK_SIZE,
+                BLOCK_SIZE,
+                BLOCK_SIZE,
                 color
             );
         }
@@ -74,8 +74,39 @@ void gameUpdate(
         framebuffer,
         static_cast<int>(game.playerX),
         static_cast<int>(game.playerY),
-        4,
-        4,
+        PLAYER_SIZE,
+        PLAYER_SIZE,
         0xFFFFFF
     );
+}
+
+static bool isPixelSolid(
+    const World& world,
+    int pixelX,
+    int pixelY)
+{
+    int blockX = pixelX / BLOCK_SIZE;
+    int blockY = pixelY / BLOCK_SIZE;
+
+    BlockType block =
+        getBlock(world, blockX, blockY);
+
+    return isSolid(block);
+}
+
+static bool collidesWithWorld(
+    const World& world,
+    float x,
+    float y)
+{
+    int left   = static_cast<int>(x);
+    int right  = static_cast<int>(x) + PLAYER_SIZE - 1;
+    int top    = static_cast<int>(y);
+    int bottom = static_cast<int>(y) + PLAYER_SIZE - 1;
+
+    return
+        isPixelSolid(world, left,  top) ||
+        isPixelSolid(world, right, top) ||
+        isPixelSolid(world, left,  bottom) ||
+        isPixelSolid(world, right, bottom);
 }

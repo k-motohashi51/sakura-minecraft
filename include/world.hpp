@@ -32,3 +32,5 @@ void setBlock(
 );
 
 void generateWorld(World& world);
+
+bool isSolid(BlockType block);
