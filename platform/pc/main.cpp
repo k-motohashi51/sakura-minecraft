@@ -4,7 +4,6 @@
 #include <cstdio>
 
 #include "game.hpp"
-#include "graphics.hpp"
 #include "sdl_input.hpp"
 
 constexpr int WIDTH  = GAME_WIDTH;
