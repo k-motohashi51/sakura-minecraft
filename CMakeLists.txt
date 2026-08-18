@@ -29,6 +29,7 @@ target_link_libraries(sakura_pc PRIVATE
 # ゲームパッド確認用
 add_executable(gamepad_test
     platform/pc/gamepad_test.cpp
+    platform/pc/sdl_input.cpp
 )
 
 target_include_directories(gamepad_test PRIVATE
