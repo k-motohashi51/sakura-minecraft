@@ -1,7 +1,9 @@
 // game.cpp
 
-#include "game.hpp"
+#include <algorithm>
 
+#include "game.hpp"
+#include "graphics.hpp"
 
 void gameUpdate(
     GameState& game,
@@ -12,15 +14,26 @@ void gameUpdate(
     game.playerX += input.moveX * PLAYER_SPEED * deltaTime;
     game.playerY += input.moveY * PLAYER_SPEED * deltaTime;
 
-    for (int i = 0; i < GAME_WIDTH * GAME_HEIGHT; ++i) {
-        framebuffer[i] = 0x202020;
-    }
+    game.playerX = std::clamp(
+        game.playerX,
+        0.0f,
+        static_cast<float>(GAME_WIDTH - 4)
+    );
 
-    int x = static_cast<int>(game.playerX);
-    int y = static_cast<int>(game.playerY);
+    game.playerY = std::clamp(
+        game.playerY,
+        0.0f,
+        static_cast<float>(GAME_HEIGHT - 4)
+    );
 
-    if (x >= 0 && x < GAME_WIDTH &&
-        y >= 0 && y < GAME_HEIGHT) {
-        framebuffer[y * GAME_WIDTH + x] = 0xFFFFFF;
-    }
+    clearScreen(framebuffer, 0x202020);
+
+    drawRect(
+        framebuffer,
+        static_cast<int>(game.playerX),
+        static_cast<int>(game.playerY),
+        4,
+        4,
+        0xFFFFFF
+    );
 }

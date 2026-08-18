@@ -3,12 +3,9 @@
 #pragma once
 
 #include <cstdint>
+#include "config.hpp"
 #include "input.hpp"
 
-constexpr int GAME_WIDTH = 160;
-constexpr int GAME_HEIGHT = 120;
-
-constexpr float PLAYER_SPEED = 50.0f;
 
 struct GameState
 {

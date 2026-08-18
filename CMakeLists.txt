@@ -10,6 +10,7 @@ find_package(SDL3 CONFIG REQUIRED)
 # ゲーム本体
 add_library(sakura_core
     src/game.cpp
+    src/graphics.cpp
 )
 
 target_include_directories(sakura_core PUBLIC
