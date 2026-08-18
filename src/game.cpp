@@ -11,6 +11,7 @@ void gameUpdate(
     float deltaTime,
     uint32_t* framebuffer)
 {
+    deltaTime = std::min(deltaTime, 0.1f);
     game.playerX += input.moveX * PLAYER_SPEED * deltaTime;
     game.playerY += input.moveY * PLAYER_SPEED * deltaTime;
 
