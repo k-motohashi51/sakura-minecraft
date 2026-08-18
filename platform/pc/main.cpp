@@ -86,7 +86,7 @@ int main()
 
     // ゲーム状態
     GameState game{};
-
+    gameInit(game);
 
     bool running = true;
 

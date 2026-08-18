@@ -5,6 +5,11 @@
 #include "game.hpp"
 #include "graphics.hpp"
 
+void gameInit(GameState& game)
+{
+    generateWorld(game.world);
+}
+
 void gameUpdate(
     GameState& game,
     const GamepadState& input,
@@ -28,6 +33,42 @@ void gameUpdate(
     );
 
     clearScreen(framebuffer, 0x202020);
+
+    // blockの画面表示
+    for (int y = 0; y < WORLD_HEIGHT; ++y) {
+        for (int x = 0; x < WORLD_WIDTH; ++x) {
+            BlockType block = getBlock(game.world, x, y);
+
+            uint32_t color;
+
+            switch (block) {
+            case BlockType::Grass:
+                color = 0x40A040;
+                break;
+
+            case BlockType::Dirt:
+                color = 0x805020;
+                break;
+
+            case BlockType::Stone:
+                color = 0x808080;
+                break;
+
+            case BlockType::Air:
+            default:
+                continue;
+            }
+
+            drawRect(
+                framebuffer,
+                x * 8,
+                y * 8,
+                8,
+                8,
+                color
+            );
+        }
+    }
 
     drawRect(
         framebuffer,
