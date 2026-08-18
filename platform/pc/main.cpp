@@ -1,6 +1,10 @@
 #include <SDL3/SDL.h>
+
 #include <cstdint>
+#include <cstdio>
+
 #include "game.hpp"
+#include "sdl_input.hpp"
 
 constexpr int WIDTH  = GAME_WIDTH;
 constexpr int HEIGHT = GAME_HEIGHT;
@@ -9,21 +13,39 @@ static uint32_t framebuffer[WIDTH * HEIGHT];
 
 int main()
 {
+    // SDL初期化
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+        std::printf("SDL init error: %s\n", SDL_GetError());
         return 1;
     }
 
+    // ウィンドウ作成
     SDL_Window* window =
-        SDL_CreateWindow("GR-SAKURA Emulator", 640, 480, 0);
+        SDL_CreateWindow(
+            "GR-SAKURA Emulator",
+            640,
+            480,
+            0
+        );
 
     if (!window) {
+        std::printf("Window error: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
+    // Renderer作成
     SDL_Renderer* renderer =
         SDL_CreateRenderer(window, nullptr);
+    
+    if (!renderer) {
+        std::printf("Renderer error: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
 
+    // 160x120 framebuffer用Texture
     SDL_Texture* texture =
         SDL_CreateTexture(
             renderer,
@@ -33,8 +55,40 @@ int main()
             HEIGHT
         );
 
+    if (!texture) {
+        std::printf("Texture error: %s\n", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+
+    // ゲームパッドを1台開く
+    SDL_Gamepad* gamepad = nullptr;
+
+    int gamepadCount = 0;
+    SDL_JoystickID* gamepadIds =
+        SDL_GetGamepads(&gamepadCount);
+
+    if (gamepadIds && gamepadCount > 0) {
+        gamepad = SDL_OpenGamepad(gamepadIds[0]);
+
+        if (gamepad) {
+            std::printf(
+                "Gamepad connected: %s\n",
+                SDL_GetGamepadName(gamepad)
+            );
+        }
+    }
+
+    SDL_free(gamepadIds);
+
+    // ゲーム状態
+    GameState game{};
+
+
     bool running = true;
-    int frame = 0;
 
     while (running) {
         SDL_Event event;
@@ -45,18 +99,21 @@ int main()
             }
         }
 
-        // 仮の映像テスト
-        for (int y = 0; y < HEIGHT; ++y) {
-            for (int x = 0; x < WIDTH; ++x) {
-                uint8_t r = (x + frame) & 255;
-                uint8_t g = (y * 2) & 255;
-                uint8_t b = 80;
+        // 入力取得
+        GamepadState input{};
 
-                framebuffer[y * WIDTH + x] =
-                    (r << 16) | (g << 8) | b;
-            }
+        if (gamepad) {
+            input = readGamepad(gamepad);
         }
 
+        // ゲーム本体を1フレーム更新
+        gameUpdate(
+            game,
+            input,
+            framebuffer
+        );
+
+        // framebuffer → SDL Texture
         SDL_UpdateTexture(
             texture,
             nullptr,
@@ -64,16 +121,28 @@ int main()
             WIDTH * sizeof(uint32_t)
         );
 
+        // 画面表示
         SDL_RenderClear(renderer);
-        SDL_RenderTexture(renderer, texture, nullptr, nullptr);
+        SDL_RenderTexture(
+            renderer,
+            texture,
+            nullptr,
+            nullptr
+        );
         SDL_RenderPresent(renderer);
 
-        ++frame;
+        // 今は簡易的に約60fps
+        SDL_Delay(16);
+    }
+
+    if (gamepad) {
+        SDL_CloseGamepad(gamepad);
     }
 
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+
     SDL_Quit();
 
     return 0;
