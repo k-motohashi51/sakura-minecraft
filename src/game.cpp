@@ -5,6 +5,9 @@
 #include "game.hpp"
 #include "graphics.hpp"
 
+static bool isPixelSolid(const World& world, int pixelX, int pixelY);
+static bool collidesWithWorld(const World& world, float x, float y);
+
 void gameInit(GameState& game)
 {
     generateWorld(game.world);
@@ -17,20 +20,43 @@ void gameUpdate(
     uint32_t* framebuffer)
 {
     deltaTime = std::min(deltaTime, 0.1f);
-    game.playerX += input.moveX * PLAYER_SPEED * deltaTime;
-    game.playerY += input.moveY * PLAYER_SPEED * deltaTime;
 
-    game.playerX = std::clamp(
-        game.playerX,
+    float newX =
+        game.playerX +
+        input.moveX * PLAYER_SPEED * deltaTime;
+
+    float newY =
+        game.playerY +
+        input.moveY * PLAYER_SPEED * deltaTime;
+
+    // 画面内に制限
+    newX = std::clamp(
+        newX,
         0.0f,
         static_cast<float>(GAME_WIDTH - PLAYER_SIZE)
     );
 
-    game.playerY = std::clamp(
-        game.playerY,
+    newY = std::clamp(
+        newY,
         0.0f,
         static_cast<float>(GAME_HEIGHT - PLAYER_SIZE)
     );
+
+    // X方向
+    if (!collidesWithWorld(
+            game.world,
+            newX,
+            game.playerY)) {
+        game.playerX = newX;
+    }
+
+    // Y方向
+    if (!collidesWithWorld(
+            game.world,
+            game.playerX,
+            newY)) {
+        game.playerY = newY;
+    }
 
     clearScreen(framebuffer, 0x202020);
 
