@@ -239,6 +239,7 @@ void gameUpdate(
 
     constexpr float GRAVITY = 18.0f;
     constexpr float MAX_FALL_SPEED = 20.0f;
+    constexpr float JUMP_SPEED = 7.0f;
 
     // 視点
     game.yaw +=
@@ -287,6 +288,10 @@ void gameUpdate(
         MOVE_SPEED *
         deltaTime;
 
+    bool jumpPressed = input.jump && !game.jumpHeld;
+
+    game.jumpHeld = input.jump;
+
     // モード別移動
     if (game.mode == GameMode::Creative) {
 
@@ -325,6 +330,15 @@ void gameUpdate(
                 newZ)) {
 
             game.cameraZ = newZ;
+        }
+
+        // ---- ジャンプ ----
+
+        if (jumpPressed &&
+            game.onGround) {
+
+            game.velocityY = JUMP_SPEED;
+            game.onGround = false;
         }
 
         // ---- Y方向（重力） ----

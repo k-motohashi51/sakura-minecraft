@@ -48,6 +48,7 @@ struct GameState
 
     bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
     bool placeHeld = false;
+    bool jumpHeld = false;
 };
 
 void gameInit(GameState& game);
