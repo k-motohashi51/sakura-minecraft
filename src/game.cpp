@@ -27,6 +27,15 @@ static const int cubeEdges[12][2] =
     {0,4}, {1,5}, {2,6}, {3,7}
 };
 
+static const Vec3 cubePositions[] =
+{
+    { 0.0f,  0.0f,  0.0f},
+    { 3.0f,  0.0f,  2.0f},
+    {-3.0f,  0.0f,  3.0f},
+    { 2.0f,  0.0f,  6.0f},
+    {-2.0f,  1.0f,  8.0f},
+};
+
 // 透視投影
 static bool project(
     const Vec3& p,
@@ -146,64 +155,57 @@ void gameRender(
         0x202020
     );
 
-    Vec2 projected[8];
-    bool visible[8];
+    for (const Vec3& cubePosition : cubePositions) {
 
-    // for (int i = 0; i < 8; ++i) {
-    //     Vec3 p = cubeVertices[i];
+        Vec2 projected[8];
+        bool visible[8];
 
-    //     // Xbox右スティックによる回転
-    //     p = rotateY(p, game.yaw);
-    //     p = rotateX(p, game.pitch);
+        // 8頂点を画面へ投影
+        for (int i = 0; i < 8; ++i) {
+            Vec3 p = cubeVertices[i];
 
-    //     // カメラの前方へ移動
-    //     p.z += 4.0f;
+            // 立方体をワールド上の位置へ移動
+            p.x += cubePosition.x;
+            p.y += cubePosition.y;
+            p.z += cubePosition.z;
 
-    //     visible[i] =
-    //         project(
-    //             p,
-    //             projected[i]
-    //         );
-    // }
+            // ワールド座標 → カメラ相対座標
+            p.x -= game.cameraX;
+            p.y -= game.cameraY;
+            p.z -= game.cameraZ;
 
-    for (int i = 0; i < 8; ++i) {
-        Vec3 p = cubeVertices[i];
+            // カメラ回転
+            p = rotateY(p, -game.yaw);
+            p = rotateX(p, -game.pitch);
 
-        // ワールド座標 → カメラから見た相対座標
-        p.x -= game.cameraX;
-        p.y -= game.cameraY;
-        p.z -= game.cameraZ;
-
-        // カメラの向きとは逆方向に世界を回す
-        p = rotateY(p, -game.yaw);
-        p = rotateX(p, -game.pitch);
-
-        visible[i] =
-            project(
-                p,
-                projected[i]
-            );
-    }
-
-    for (const auto& edge : cubeEdges) {
-
-        int a = edge[0];
-        int b = edge[1];
-
-        if (!visible[a] || !visible[b]) {
-            continue;
+            visible[i] =
+                project(
+                    p,
+                    projected[i]
+                );
         }
 
-        drawLine(
-            framebuffer,
+        // 12本の辺を描画
+        for (const auto& edge : cubeEdges) {
 
-            static_cast<int>(projected[a].x),
-            static_cast<int>(projected[a].y),
+            int a = edge[0];
+            int b = edge[1];
 
-            static_cast<int>(projected[b].x),
-            static_cast<int>(projected[b].y),
+            if (!visible[a] || !visible[b]) {
+                continue;
+            }
 
-            0xFFFFFF
-        );
+            drawLine(
+                framebuffer,
+
+                static_cast<int>(projected[a].x),
+                static_cast<int>(projected[a].y),
+
+                static_cast<int>(projected[b].x),
+                static_cast<int>(projected[b].y),
+
+                0xFFFFFF
+            );
+        }
     }
 }
