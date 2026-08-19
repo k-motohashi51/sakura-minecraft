@@ -136,6 +136,22 @@ void drawTriangleDepth(
     float startPx = static_cast<float>(minX) + 0.5f;
     float startPy = static_cast<float>(minY) + 0.5f;
 
+    // scanline edgeのX位置。
+    // startPyにおける位置を最初に1回だけ求める。
+    float longXAtRow = top.x + (startPy - top.y) * longDxDy;
+
+    float upperXAtRow = 0.0f;
+
+    if (hasUpper) {
+        upperXAtRow = top.x + (startPy - top.y) * upperDxDy;
+    }
+
+    float lowerXAtRow = 0.0f;
+
+    if (hasLower) {
+        lowerXAtRow = middle.x + (startPy - middle.y) * lowerDxDy;
+    }
+
     float rowW0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, startPx, startPy);
     float rowW1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, startPy);
     float rowW2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, startPy);
@@ -147,44 +163,26 @@ void drawTriangleDepth(
 
     for (int y = minY; y <= maxY; ++y) {
 
-        float py =
-            static_cast<float>(y) + 0.5f;
+        float py = static_cast<float>(y) + 0.5f;
 
         bool hasSpan = false;
 
-        float longX = 0.0f;
+        float longX = longXAtRow;
         float shortX = 0.0f;
 
-        if (py >= top.y &&
-            py < bottom.y) {
-
-            // top → bottom
-            longX =
-                top.x +
-                (py - top.y) *
-                longDxDy;
+        if (py >= top.y && py < bottom.y) {
 
             if (py < middle.y) {
 
-                // 上半分
                 if (hasUpper) {
-                    shortX =
-                        top.x +
-                        (py - top.y) *
-                        upperDxDy;
-
+                    shortX = upperXAtRow;
                     hasSpan = true;
                 }
 
             } else {
 
-                // 下半分
                 if (hasLower) {
-                    shortX =
-                        middle.x +
-                        (py - middle.y) *
-                        lowerDxDy;
-
+                    shortX = lowerXAtRow;
                     hasSpan = true;
                 }
             }
@@ -279,6 +277,17 @@ void drawTriangleDepth(
                         color;
                 }
             }
+        }
+
+        // 次のY行のscanline edge
+        longXAtRow += longDxDy;
+
+        if (hasUpper) {
+            upperXAtRow += upperDxDy;
+        }
+
+        if (hasLower) {
+            lowerXAtRow += lowerDxDy;
         }
 
         // 次のY行の先頭pixel
