@@ -80,7 +80,7 @@ static Vec3 rotateX(
 
 void gameInit(GameState& game)
 {
-    //generateWorld(game.world);
+    // keine
 }
 
 void gameUpdate(
@@ -89,15 +89,51 @@ void gameUpdate(
     float deltaTime)
 {
     constexpr float LOOK_SPEED = 2.0f;
+    constexpr float MOVE_SPEED = 3.0f;
+    constexpr float MAX_PITCH = 1.3f;
 
+    // 右スティック：視点
     game.yaw +=
         input.lookX *
         LOOK_SPEED *
         deltaTime;
 
-    game.pitch +=
+    // input.lookY は上に倒すとプラスなので、
+    // pitch は逆方向に更新する
+    game.pitch -=
         input.lookY *
         LOOK_SPEED *
+        deltaTime;
+
+    game.pitch = std::clamp(
+        game.pitch,
+        -MAX_PITCH,
+        MAX_PITCH
+    );
+
+    // カメラが向いている前方向
+    float forwardX = std::sin(game.yaw);
+    float forwardZ = std::cos(game.yaw);
+
+    // カメラから見た右方向
+    float rightX = std::cos(game.yaw);
+    float rightZ = -std::sin(game.yaw);
+
+    // 左スティック：前後左右移動
+    game.cameraX +=
+        (
+            forwardX * input.moveY +
+            rightX   * input.moveX
+        ) *
+        MOVE_SPEED *
+        deltaTime;
+
+    game.cameraZ +=
+        (
+            forwardZ * input.moveY +
+            rightZ   * input.moveX
+        ) *
+        MOVE_SPEED *
         deltaTime;
 }
 
@@ -113,15 +149,34 @@ void gameRender(
     Vec2 projected[8];
     bool visible[8];
 
+    // for (int i = 0; i < 8; ++i) {
+    //     Vec3 p = cubeVertices[i];
+
+    //     // Xbox右スティックによる回転
+    //     p = rotateY(p, game.yaw);
+    //     p = rotateX(p, game.pitch);
+
+    //     // カメラの前方へ移動
+    //     p.z += 4.0f;
+
+    //     visible[i] =
+    //         project(
+    //             p,
+    //             projected[i]
+    //         );
+    // }
+
     for (int i = 0; i < 8; ++i) {
         Vec3 p = cubeVertices[i];
 
-        // Xbox右スティックによる回転
-        p = rotateY(p, game.yaw);
-        p = rotateX(p, game.pitch);
+        // ワールド座標 → カメラから見た相対座標
+        p.x -= game.cameraX;
+        p.y -= game.cameraY;
+        p.z -= game.cameraZ;
 
-        // カメラの前方へ移動
-        p.z += 4.0f;
+        // カメラの向きとは逆方向に世界を回す
+        p = rotateY(p, -game.yaw);
+        p = rotateX(p, -game.pitch);
 
         visible[i] =
             project(

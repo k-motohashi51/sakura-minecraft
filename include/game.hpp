@@ -5,7 +5,6 @@
 #include <cstdint>
 #include "config.hpp"
 #include "input.hpp"
-#include "world.hpp"
 
 struct GameState
 {
