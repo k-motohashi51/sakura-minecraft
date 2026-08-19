@@ -54,6 +54,49 @@ void drawTriangleDepth(
     minY = std::max(minY, 0);
     maxY = std::min(maxY, GAME_HEIGHT - 1);
 
+    ProjectedVertex top = v0;
+    ProjectedVertex middle = v1;
+    ProjectedVertex bottom = v2;
+
+    if (middle.y < top.y) {
+        std::swap(top, middle);
+    }
+
+    if (bottom.y < middle.y) {
+        std::swap(middle, bottom);
+    }
+
+    if (middle.y < top.y) {
+        std::swap(top, middle);
+    }
+
+    float longDy = bottom.y - top.y;
+
+    if (longDy <= 0.0f) {
+        return;
+    }
+
+    float longDxDy = (bottom.x - top.x) / longDy;
+
+    bool hasUpper = middle.y > top.y;
+
+    bool hasLower = bottom.y > middle.y;
+
+    float upperDxDy = 0.0f;
+    float lowerDxDy = 0.0f;
+
+    if (hasUpper) {
+        upperDxDy =
+            (middle.x - top.x) /
+            (middle.y - top.y);
+    }
+
+    if (hasLower) {
+        lowerDxDy =
+            (bottom.x - middle.x) /
+            (bottom.y - middle.y);
+    }
+
     float area = edgeFunction(
         v0.x, v0.y,
         v1.x, v1.y,
@@ -104,73 +147,138 @@ void drawTriangleDepth(
 
     for (int y = minY; y <= maxY; ++y) {
 
-        float w0 = rowW0;
-        float w1 = rowW1;
-        float w2 = rowW2;
+        float py =
+            static_cast<float>(y) + 0.5f;
 
-        float invZ = rowInvZ;
+        bool hasSpan = false;
 
-        for (int x = minX; x <= maxX; ++x) {
+        float longX = 0.0f;
+        float shortX = 0.0f;
 
-            ++stats.pixelsTested;
+        if (py >= top.y &&
+            py < bottom.y) {
 
-            float currentW0 = w0;
-            float currentW1 = w1;
-            float currentW2 = w2;
+            // top → bottom
+            longX =
+                top.x +
+                (py - top.y) *
+                longDxDy;
 
-            float currentInvZ = invZ;
+            if (py < middle.y) {
 
-            // 次pixel用の値を先に作る
-            w0 += stepX0;
-            w1 += stepX1;
-            w2 += stepX2;
+                // 上半分
+                if (hasUpper) {
+                    shortX =
+                        top.x +
+                        (py - top.y) *
+                        upperDxDy;
 
-            invZ += stepInvZX;
+                    hasSpan = true;
+                }
 
-            bool inside =
-                (currentW0 >= 0.0f &&
-                currentW1 >= 0.0f &&
-                currentW2 >= 0.0f) ||
-                (currentW0 <= 0.0f &&
-                currentW1 <= 0.0f &&
-                currentW2 <= 0.0f);
+            } else {
 
-            if (!inside) {
-                continue;
+                // 下半分
+                if (hasLower) {
+                    shortX =
+                        middle.x +
+                        (py - middle.y) *
+                        lowerDxDy;
+
+                    hasSpan = true;
+                }
             }
+        }
 
-            ++stats.pixelsInside;
+        if (hasSpan) {
 
-            // uint16_tの深度値へ変換
-            constexpr float DEPTH_SCALE = 6553.5f;
+            float leftX  = std::min(longX, shortX);
+            float rightX = std::max(longX, shortX);
 
-            float scaledDepth = currentInvZ * DEPTH_SCALE;
+            int spanMinX = static_cast<int>(std::floor(leftX));
+            int spanMaxX = static_cast<int>(std::ceil(rightX));
 
-            scaledDepth =
-                std::clamp(
-                    scaledDepth,
-                    0.0f,
-                    65535.0f
-                );
+            spanMinX = std::max(spanMinX, minX);
+            spanMaxX = std::min(spanMaxX, maxX);
 
-            uint16_t newDepth =
-                static_cast<uint16_t>(
-                    scaledDepth
-                );
+            if (spanMinX <= spanMaxX) {
 
-            int index =
-                y * GAME_WIDTH + x;
+                float xOffset = static_cast<float>(spanMinX - minX);
 
-            // invZは近いほど大きい
-            if (newDepth <= depthBuffer[index]) {
-                continue;
+                float w0 = rowW0 + stepX0 * xOffset;
+                float w1 = rowW1 + stepX1 * xOffset;
+                float w2 = rowW2 + stepX2 * xOffset;
+
+                float invZ = rowInvZ + stepInvZX * xOffset;
+
+                for (int x = spanMinX; x <= spanMaxX; ++x) {
+
+                    ++stats.pixelsTested;
+
+                    float currentW0 = w0;
+                    float currentW1 = w1;
+                    float currentW2 = w2;
+
+                    float currentInvZ = invZ;
+
+                    // 次のX pixel
+                    w0 += stepX0;
+                    w1 += stepX1;
+                    w2 += stepX2;
+
+                    invZ += stepInvZX;
+
+                    bool inside =
+                        (currentW0 >= 0.0f &&
+                        currentW1 >= 0.0f &&
+                        currentW2 >= 0.0f) ||
+                        (currentW0 <= 0.0f &&
+                        currentW1 <= 0.0f &&
+                        currentW2 <= 0.0f);
+
+                    if (!inside) {
+                        continue;
+                    }
+
+                    ++stats.pixelsInside;
+
+                    constexpr float DEPTH_SCALE =
+                        6553.5f;
+
+                    float scaledDepth =
+                        currentInvZ *
+                        DEPTH_SCALE;
+
+                    scaledDepth =
+                        std::clamp(
+                            scaledDepth,
+                            0.0f,
+                            65535.0f
+                        );
+
+                    uint16_t newDepth =
+                        static_cast<uint16_t>(
+                            scaledDepth
+                        );
+
+                    int index =
+                        y * GAME_WIDTH + x;
+
+                    if (newDepth <=
+                        depthBuffer[index]) {
+
+                        continue;
+                    }
+
+                    ++stats.pixelsDepthPassed;
+
+                    depthBuffer[index] =
+                        newDepth;
+
+                    framebuffer[index] =
+                        color;
+                }
             }
-
-            // Z-testを通過
-            ++stats.pixelsDepthPassed;
-
-            depthBuffer[index] = newDepth;
-            framebuffer[index] = color;
         }
 
         // 次のY行の先頭pixel
