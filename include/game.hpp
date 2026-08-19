@@ -23,6 +23,10 @@ void gameInit(GameState& game);
 void gameUpdate(
     GameState& game,
     const GamepadState& input,
-    float deltaTime,
+    float deltaTime
+);
+
+void gameRender(
+    const GameState& game,
     uint32_t* framebuffer
 );

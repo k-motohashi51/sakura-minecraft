@@ -121,7 +121,11 @@ int main()
         gameUpdate(
             game,
             input,
-            deltaTime,
+            deltaTime
+        );
+
+        gameRender(
+            game,
             framebuffer
         );
 

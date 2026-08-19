@@ -16,8 +16,7 @@ void gameInit(GameState& game)
 void gameUpdate(
     GameState& game,
     const GamepadState& input,
-    float deltaTime,
-    uint32_t* framebuffer)
+    float deltaTime)
 {
     deltaTime = std::min(deltaTime, 0.1f);
 
@@ -76,6 +75,12 @@ void gameUpdate(
 
         game.velocityY = 0.0f;
     }
+}
+
+void gameRender(
+    const GameState& game,
+    uint32_t* framebuffer)
+{
 
     clearScreen(framebuffer, 0x202020);
 
