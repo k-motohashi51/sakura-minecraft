@@ -51,6 +51,33 @@ static bool passesEdge(
         (w == 0.0f && includeOnEdge);
 }
 
+static bool passesTriangleEdges(
+    float w0,
+    float w1,
+    float w2,
+    bool negativeArea,
+    bool edge0TopLeft,
+    bool edge1TopLeft,
+    bool edge2TopLeft)
+{
+    return
+        passesEdge(
+            w0,
+            negativeArea,
+            edge0TopLeft
+        ) &&
+        passesEdge(
+            w1,
+            negativeArea,
+            edge1TopLeft
+        ) &&
+        passesEdge(
+            w2,
+            negativeArea,
+            edge2TopLeft
+        );
+}
+
 void drawTriangleDepth(
     uint32_t* framebuffer,
     const ProjectedVertex& v0,
@@ -269,6 +296,89 @@ void drawTriangleDepth(
             spanBeginX = std::max(spanBeginX, minX);
 
             spanEndX = std::min(spanEndX, maxX + 1);
+
+            if (spanBeginX < spanEndX) {
+
+                float beginOffset =
+                    static_cast<float>(
+                        spanBeginX - minX
+                    );
+
+                float beginW0 =
+                    rowW0 +
+                    stepX0 * beginOffset;
+
+                float beginW1 =
+                    rowW1 +
+                    stepX1 * beginOffset;
+
+                float beginW2 =
+                    rowW2 +
+                    stepX2 * beginOffset;
+
+                // 左端のoutside pixelを除去
+                while (
+                    spanBeginX < spanEndX &&
+                    !passesTriangleEdges(
+                        beginW0,
+                        beginW1,
+                        beginW2,
+                        negativeArea,
+                        edge0TopLeft,
+                        edge1TopLeft,
+                        edge2TopLeft
+                    )
+                ) {
+                    ++spanBeginX;
+
+                    beginW0 += stepX0;
+                    beginW1 += stepX1;
+                    beginW2 += stepX2;
+                }
+            }
+
+            if (spanBeginX < spanEndX) {
+
+                int lastX =
+                    spanEndX - 1;
+
+                float endOffset =
+                    static_cast<float>(
+                        lastX - minX
+                    );
+
+                float endW0 =
+                    rowW0 +
+                    stepX0 * endOffset;
+
+                float endW1 =
+                    rowW1 +
+                    stepX1 * endOffset;
+
+                float endW2 =
+                    rowW2 +
+                    stepX2 * endOffset;
+
+                // 右端のoutside pixelを除去
+                while (
+                    spanBeginX < spanEndX &&
+                    !passesTriangleEdges(
+                        endW0,
+                        endW1,
+                        endW2,
+                        negativeArea,
+                        edge0TopLeft,
+                        edge1TopLeft,
+                        edge2TopLeft
+                    )
+                ) {
+                    --spanEndX;
+
+                    endW0 -= stepX0;
+                    endW1 -= stepX1;
+                    endW2 -= stepX2;
+                }
+            }
 
             if (spanBeginX < spanEndX) {
 
