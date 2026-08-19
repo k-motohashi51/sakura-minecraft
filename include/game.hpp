@@ -35,8 +35,11 @@ struct GameState
     GameMode mode = GameMode::Survival;
 
     float cameraX = 4.0f;
-    float cameraY = 5.0f;
-    float cameraZ = -4.0f;
+    float cameraY = 8.0f;
+    float cameraZ = 4.0f;
+
+    float velocityY = 0.0f;
+    bool onGround = false;
 
     float yaw   = 0.0f;
     float pitch = 0.0f;

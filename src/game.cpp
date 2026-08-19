@@ -237,6 +237,9 @@ void gameUpdate(
     constexpr float MOVE_SPEED = 3.0f;
     constexpr float MAX_PITCH = 1.3f;
 
+    constexpr float GRAVITY = 18.0f;
+    constexpr float MAX_FALL_SPEED = 20.0f;
+
     // 視点
     game.yaw +=
         input.lookX *
@@ -287,10 +290,16 @@ void gameUpdate(
     // モード別移動
     if (game.mode == GameMode::Creative) {
 
+        // Creativeでは衝突・重力なし
         game.cameraX += moveX;
         game.cameraZ += moveZ;
 
+        game.velocityY = 0.0f;
+        game.onGround = false;
+
     } else {
+
+        // ---- X方向 ----
 
         float newX =
             game.cameraX + moveX;
@@ -304,6 +313,8 @@ void gameUpdate(
             game.cameraX = newX;
         }
 
+        // ---- Z方向 ----
+
         float newZ =
             game.cameraZ + moveZ;
 
@@ -314,6 +325,42 @@ void gameUpdate(
                 newZ)) {
 
             game.cameraZ = newZ;
+        }
+
+        // ---- Y方向（重力） ----
+
+        game.velocityY -=
+            GRAVITY * deltaTime;
+
+        game.velocityY =
+            std::max(
+                game.velocityY,
+                -MAX_FALL_SPEED
+            );
+
+        float newY =
+            game.cameraY +
+            game.velocityY * deltaTime;
+
+        if (!playerCollidesWithWorld(
+                game.world,
+                game.cameraX,
+                newY,
+                game.cameraZ)) {
+
+            // 衝突しないので落下
+            game.cameraY = newY;
+            game.onGround = false;
+
+        } else {
+
+            // 下向きに移動中なら着地
+            if (game.velocityY < 0.0f) {
+                game.onGround = true;
+            }
+
+            // 地面にぶつかったので落下停止
+            game.velocityY = 0.0f;
         }
     }
 
