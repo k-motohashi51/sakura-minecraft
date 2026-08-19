@@ -48,7 +48,7 @@ void gameUpdate(
     );
 }
 
-void gameRender(
+RenderStats gameRender(
     const GameState& game,
     uint32_t* framebuffer)
 {
@@ -67,12 +67,13 @@ void gameRender(
         game.player.pitch
     };
 
-    renderVoxelWorld(
-        game.world,
-        camera,
-        game.renderSettings,
-        framebuffer
-    );
+    RenderStats renderStats =
+        renderVoxelWorld(
+            game.world,
+            camera,
+            game.renderSettings,
+            framebuffer
+        );
 
     int centerX = GAME_WIDTH / 2;
     int centerY = GAME_HEIGHT / 2;
@@ -106,4 +107,6 @@ void gameRender(
         game,
         framebuffer
     );
+
+    return renderStats;
 }

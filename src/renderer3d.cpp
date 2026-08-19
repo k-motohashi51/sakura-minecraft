@@ -281,12 +281,14 @@ static void drawTriangleDepth(
     }
 }
 
-void renderVoxelWorld(
+RenderStats renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
     const RenderSettings& settings,
     uint32_t* framebuffer)
 {
+    RenderStats stats{};
+
     clearDepthBuffer();
 
     // カメラがいるチャンク
@@ -334,6 +336,8 @@ void renderVoxelWorld(
     for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
         for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
 
+            ++stats.chunksRendered;
+
             int baseX = chunkX * CHUNK_X;
             int baseZ = chunkZ * CHUNK_Z;
 
@@ -345,6 +349,8 @@ void renderVoxelWorld(
                         int z = baseZ + localZ;
 
                         
+                        ++stats.blocksTested;
+
                         BlockType block =
                             getBlock(world, x, y, z);
 
@@ -352,7 +358,11 @@ void renderVoxelWorld(
                             continue;
                         }
 
+                        ++stats.solidBlocks;
+
                         for (const CubeFace& face : cubeFaces) {
+
+                            ++stats.facesTested;
 
                             BlockType neighbor =
                                 getBlock(
@@ -366,6 +376,8 @@ void renderVoxelWorld(
                             if (neighbor != BlockType::Air) {
                                 continue;
                             }
+
+                            ++stats.exposedFaces;
 
                             ProjectedVertex projected[4];
                             bool visible = true;
@@ -405,6 +417,8 @@ void renderVoxelWorld(
                                 continue;
                             }
 
+                            ++stats.facesRendered;
+
                             uint32_t color;
 
                             switch (block) {
@@ -439,6 +453,8 @@ void renderVoxelWorld(
                                 color
                             );
 
+                            ++stats.trianglesRendered;
+
                             drawTriangleDepth(
                                 framebuffer,
                                 projected[0],
@@ -446,10 +462,14 @@ void renderVoxelWorld(
                                 projected[3],
                                 color
                             );
+
+                            ++stats.trianglesRendered;
                         }
                     }
                 }
             }
         }
     }
+
+    return stats;
 }

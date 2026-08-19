@@ -10,6 +10,7 @@
 #include "interaction.hpp"
 #include "debug_hud.hpp"
 #include "render_settings.hpp"
+#include "renderer3d.hpp"
 
 enum class GameMode : uint8_t
 {
@@ -38,7 +39,7 @@ void gameUpdate(
     float deltaTime
 );
 
-void gameRender(
+RenderStats gameRender(
     const GameState& game,
     uint32_t* framebuffer
 );

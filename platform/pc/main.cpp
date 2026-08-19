@@ -148,10 +148,11 @@ int main()
         Uint64 renderStart =
             SDL_GetPerformanceCounter();
 
-        gameRender(
-            game,
-            framebuffer
-        );
+        RenderStats renderStats =
+            gameRender(
+                game,
+                framebuffer
+            );
 
         Uint64 renderEnd =
             SDL_GetPerformanceCounter();
@@ -170,7 +171,8 @@ int main()
             game,
             deltaTime,
             updateMs,
-            renderMs
+            renderMs,
+            renderStats
         );
 
         // framebuffer → SDL Texture

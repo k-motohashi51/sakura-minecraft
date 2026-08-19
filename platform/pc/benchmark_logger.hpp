@@ -3,6 +3,7 @@
 #include <vector>
 
 struct GameState;
+struct RenderStats;
 
 struct BenchmarkSample
 {
@@ -24,6 +25,16 @@ struct BenchmarkSample
     double renderMs = 0.0;
 
     bool benchmarkMode = false;
+
+    double chunksRendered = 0.0;
+    double blocksTested = 0.0;
+    double solidBlocks = 0.0;
+
+    double facesTested = 0.0;
+    double exposedFaces = 0.0;
+    double facesRendered = 0.0;
+
+    double trianglesRendered = 0.0;
 };
 
 struct BenchmarkLogger
@@ -39,6 +50,16 @@ struct BenchmarkLogger
     int lastRenderDistance = -1;
     bool lastBenchmarkMode = false;
 
+    long long chunksRenderedTotal = 0;
+    long long blocksTestedTotal = 0;
+    long long solidBlocksTotal = 0;
+
+    long long facesTestedTotal = 0;
+    long long exposedFacesTotal = 0;
+    long long facesRenderedTotal = 0;
+
+    long long trianglesRenderedTotal = 0;
+
     std::vector<BenchmarkSample> samples{};
 };
 
@@ -47,7 +68,8 @@ void recordBenchmarkFrame(
     const GameState& game,
     float deltaTime,
     double updateMs,
-    double renderMs
+    double renderMs,
+    const RenderStats& renderStats
 );
 
 bool writeBenchmarkCsv(

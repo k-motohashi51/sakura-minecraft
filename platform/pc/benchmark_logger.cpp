@@ -13,6 +13,16 @@ static void resetSample(
     logger.updateMsTotal = 0.0;
     logger.renderMsTotal = 0.0;
     logger.frameCount = 0;
+
+    logger.chunksRenderedTotal = 0;
+    logger.blocksTestedTotal = 0;
+    logger.solidBlocksTotal = 0;
+
+    logger.facesTestedTotal = 0;
+    logger.exposedFacesTotal = 0;
+    logger.facesRenderedTotal = 0;
+
+    logger.trianglesRenderedTotal = 0;
 }
 
 void recordBenchmarkFrame(
@@ -20,7 +30,8 @@ void recordBenchmarkFrame(
     const GameState& game,
     float deltaTime,
     double updateMs,
-    double renderMs)
+    double renderMs,
+    const RenderStats& renderStats)
 {
     constexpr double SAMPLE_INTERVAL = 0.5;
 
@@ -58,6 +69,27 @@ void recordBenchmarkFrame(
 
     logger.renderMsTotal +=
         renderMs;
+
+    logger.chunksRenderedTotal +=
+        renderStats.chunksRendered;
+
+    logger.blocksTestedTotal +=
+        renderStats.blocksTested;
+
+    logger.solidBlocksTotal +=
+        renderStats.solidBlocks;
+
+    logger.facesTestedTotal +=
+        renderStats.facesTested;
+
+    logger.exposedFacesTotal +=
+        renderStats.exposedFaces;
+
+    logger.facesRenderedTotal +=
+        renderStats.facesRendered;
+
+    logger.trianglesRenderedTotal +=
+        renderStats.trianglesRendered;
 
     ++logger.frameCount;
 
@@ -111,6 +143,44 @@ void recordBenchmarkFrame(
             logger.frameCount
         );
 
+    // ---- Renderer statistics ----
+
+    double frameCount =
+        static_cast<double>(
+            logger.frameCount
+        );
+
+    sample.chunksRendered =
+        logger.chunksRenderedTotal /
+        frameCount;
+
+    sample.blocksTested =
+        logger.blocksTestedTotal /
+        frameCount;
+
+    sample.solidBlocks =
+        logger.solidBlocksTotal /
+        frameCount;
+
+    sample.facesTested =
+        logger.facesTestedTotal /
+        frameCount;
+
+    sample.exposedFaces =
+        logger.exposedFacesTotal /
+        frameCount;
+
+    sample.facesRendered =
+        logger.facesRenderedTotal /
+        frameCount;
+
+    sample.trianglesRendered =
+        logger.trianglesRenderedTotal /
+        frameCount;
+
+
+    // ---- Benchmark state ----
+
     sample.benchmarkMode =
         benchmarkMode;
 
@@ -141,7 +211,17 @@ bool writeBenchmarkCsv(
         << "z,"
         << "fps,"
         << "update_ms,"
-        << "render_ms\n";
+        << "render_ms"
+        << "fps,"
+        << "update_ms,"
+        << "render_ms,"
+        << "chunks_rendered,"
+        << "blocks_tested,"
+        << "solid_blocks,"
+        << "faces_tested,"
+        << "exposed_faces,"
+        << "faces_rendered,"
+        << "triangles_rendered\n";
 
     file
         << std::fixed
@@ -170,7 +250,17 @@ bool writeBenchmarkCsv(
             << sample.z << ","
             << sample.fps << ","
             << sample.updateMs << ","
-            << sample.renderMs
+            << sample.renderMs << ","
+            << sample.fps << ","
+            << sample.updateMs << ","
+            << sample.renderMs << ","
+            << sample.chunksRendered << ","
+            << sample.blocksTested << ","
+            << sample.solidBlocks << ","
+            << sample.facesTested << ","
+            << sample.exposedFaces << ","
+            << sample.facesRendered << ","
+            << sample.trianglesRendered
             << "\n";
     }
 
