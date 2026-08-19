@@ -21,3 +21,12 @@ void drawRect(
     int height,
     uint32_t color
 );
+
+void drawLine(
+    uint32_t* framebuffer,
+    int x0,
+    int y0,
+    int x1,
+    int y1,
+    uint32_t color
+);

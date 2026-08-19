@@ -1,16 +1,89 @@
 // game.cpp
 
 #include <algorithm>
+#include <cmath>
 
 #include "game.hpp"
 #include "graphics.hpp"
+#include "math3d.hpp"
+
+static const Vec3 cubeVertices[8] =
+{
+    {-1, -1, -1},
+    { 1, -1, -1},
+    { 1,  1, -1},
+    {-1,  1, -1},
+
+    {-1, -1,  1},
+    { 1, -1,  1},
+    { 1,  1,  1},
+    {-1,  1,  1}
+};
+
+static const int cubeEdges[12][2] =
+{
+    {0,1}, {1,2}, {2,3}, {3,0},
+    {4,5}, {5,6}, {6,7}, {7,4},
+    {0,4}, {1,5}, {2,6}, {3,7}
+};
+
+// 透視投影
+static bool project(
+    const Vec3& p,
+    Vec2& screen)
+{
+    if (p.z <= 0.1f) {
+        return false;
+    }
+
+    constexpr float focalLength = 80.0f;
+
+    screen.x =
+        GAME_WIDTH * 0.5f +
+        p.x / p.z * focalLength;
+
+    screen.y =
+        GAME_HEIGHT * 0.5f -
+        p.y / p.z * focalLength;
+
+    return true;
+}
+
+// 回転関数
+static Vec3 rotateY(
+    Vec3 p,
+    float angle)
+{
+    float c = std::cos(angle);
+    float s = std::sin(angle);
+
+    return {
+        p.x * c + p.z * s,
+        p.y,
+       -p.x * s + p.z * c
+    };
+}
+
+static Vec3 rotateX(
+    Vec3 p,
+    float angle)
+{
+    float c = std::cos(angle);
+    float s = std::sin(angle);
+
+    return {
+        p.x,
+        p.y * c - p.z * s,
+        p.y * s + p.z * c
+    };
+}
 
 static bool isPixelSolid(const World& world, int pixelX, int pixelY);
 static bool collidesWithWorld(const World& world, float x, float y);
 
 void gameInit(GameState& game)
 {
-    generateWorld(game.world);
+    //generateWorld(game.world);
 }
 
 void gameUpdate(
@@ -18,116 +91,65 @@ void gameUpdate(
     const GamepadState& input,
     float deltaTime)
 {
-    deltaTime = std::min(deltaTime, 0.1f);
+    constexpr float LOOK_SPEED = 2.0f;
 
-    // ジャンプ
-    if (input.jump && game.onGround) {
-        game.velocityY = -JUMP_SPEED;
-        game.onGround = false;
-    }
+    game.yaw +=
+        input.lookX *
+        LOOK_SPEED *
+        deltaTime;
 
-    // 重力
-    game.velocityY += GRAVITY * deltaTime;
-
-    // X方向の移動
-    float newX =
-        game.playerX +
-        input.moveX * PLAYER_SPEED * deltaTime;
-
-    newX = std::clamp(
-        newX,
-        0.0f,
-        static_cast<float>(GAME_WIDTH - PLAYER_SIZE)
-    );
-
-    if (!collidesWithWorld(
-            game.world,
-            newX,
-            game.playerY)) {
-        game.playerX = newX;
-    }
-
-    // Y方向の移動
-    float newY =
-        game.playerY +
-        game.velocityY * deltaTime;
-
-    newY = std::clamp(
-        newY,
-        0.0f,
-        static_cast<float>(GAME_HEIGHT - PLAYER_SIZE)
-    );
-
-    game.onGround = false;
-
-    if (!collidesWithWorld(
-            game.world,
-            game.playerX,
-            newY)) {
-
-        game.playerY = newY;
-
-    } else {
-        // 下向きに移動して衝突した = 地面
-        if (game.velocityY > 0.0f) {
-            game.onGround = true;
-        }
-
-        game.velocityY = 0.0f;
-    }
+    game.pitch +=
+        input.lookY *
+        LOOK_SPEED *
+        deltaTime;
 }
 
 void gameRender(
     const GameState& game,
     uint32_t* framebuffer)
 {
+    clearScreen(
+        framebuffer,
+        0x202020
+    );
 
-    clearScreen(framebuffer, 0x202020);
+    Vec2 projected[8];
+    bool visible[8];
 
-    // blockの画面表示
-    for (int y = 0; y < WORLD_HEIGHT; ++y) {
-        for (int x = 0; x < WORLD_WIDTH; ++x) {
-            BlockType block = getBlock(game.world, x, y);
+    for (int i = 0; i < 8; ++i) {
+        Vec3 p = cubeVertices[i];
 
-            uint32_t color;
+        // 最初はカメラの4前方に置く
+        p.z += 4.0f;
 
-            switch (block) {
-            case BlockType::Grass:
-                color = 0x40A040;
-                break;
-
-            case BlockType::Dirt:
-                color = 0x805020;
-                break;
-
-            case BlockType::Stone:
-                color = 0x808080;
-                break;
-
-            case BlockType::Air:
-            default:
-                continue;
-            }
-
-            drawRect(
-                framebuffer,
-                x * BLOCK_SIZE,
-                y * BLOCK_SIZE,
-                BLOCK_SIZE,
-                BLOCK_SIZE,
-                color
+        visible[i] =
+            project(
+                p,
+                projected[i]
             );
-        }
     }
 
-    drawRect(
-        framebuffer,
-        static_cast<int>(game.playerX),
-        static_cast<int>(game.playerY),
-        PLAYER_SIZE,
-        PLAYER_SIZE,
-        0xFFFFFF
-    );
+    for (const auto& edge : cubeEdges) {
+
+        int a = edge[0];
+        int b = edge[1];
+
+        if (!visible[a] || !visible[b]) {
+            continue;
+        }
+
+        drawLine(
+            framebuffer,
+
+            static_cast<int>(projected[a].x),
+            static_cast<int>(projected[a].y),
+
+            static_cast<int>(projected[b].x),
+            static_cast<int>(projected[b].y),
+
+            0xFFFFFF
+        );
+    }
 }
 
 static bool isPixelSolid(

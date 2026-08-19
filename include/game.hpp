@@ -9,13 +9,12 @@
 
 struct GameState
 {
-    World world{};
+    float cameraX = 0.0f;
+    float cameraY = 0.0f;
+    float cameraZ = -4.0f;
 
-    float playerX = 80.0f;
-    float playerY = 60.0f;
-
-    float velocityY = 0.0f;
-    bool onGround = false;
+    float yaw   = 0.0f;
+    float pitch = 0.0f;
 };
 
 void gameInit(GameState& game);
