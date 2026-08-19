@@ -135,11 +135,9 @@ static bool project(
 // 回転関数
 static Vec3 rotateY(
     Vec3 p,
-    float angle)
+    float c,
+    float s)
 {
-    float c = std::cos(angle);
-    float s = std::sin(angle);
-
     return {
         p.x * c + p.z * s,
         p.y,
@@ -149,11 +147,9 @@ static Vec3 rotateY(
 
 static Vec3 rotateX(
     Vec3 p,
-    float angle)
+    float c,
+    float s)
 {
-    float c = std::cos(angle);
-    float s = std::sin(angle);
-
     return {
         p.x,
         p.y * c - p.z * s,
@@ -289,6 +285,26 @@ RenderStats renderVoxelWorld(
 {
     RenderStats stats{};
 
+    // カメラ回転は1フレーム中変化しないので
+    // sin/cosをここで一度だけ計算する
+    float yawAngle =
+        -camera.yaw;
+
+    float pitchAngle =
+        -camera.pitch;
+
+    float yawCos =
+        std::cos(yawAngle);
+
+    float yawSin =
+        std::sin(yawAngle);
+
+    float pitchCos =
+        std::cos(pitchAngle);
+
+    float pitchSin =
+        std::sin(pitchAngle);
+
     clearDepthBuffer();
 
     // カメラがいるチャンク
@@ -400,8 +416,17 @@ RenderStats renderVoxelWorld(
                                 p.z -= camera.position.z;
 
                                 // カメラ回転
-                                p = rotateY(p, -camera.yaw);
-                                p = rotateX(p, -camera.pitch);
+                                p = rotateY(
+                                    p,
+                                    yawCos,
+                                    yawSin
+                                );
+
+                                p = rotateX(
+                                    p,
+                                    pitchCos,
+                                    pitchSin
+                                );
 
                                 if (!project(p, projected[i])) {
                                     visible = false;
