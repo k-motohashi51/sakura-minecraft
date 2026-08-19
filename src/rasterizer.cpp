@@ -23,6 +23,33 @@ static float edgeFunction(
         (py - ay) * (bx - ax);
 }
 
+static bool isTopLeftEdge(
+    const ProjectedVertex& a,
+    const ProjectedVertex& b)
+{
+    float dx = b.x - a.x;
+    float dy = b.y - a.y;
+
+    return
+        (dy < 0.0f) ||
+        (dy == 0.0f && dx > 0.0f);
+}
+
+static bool passesEdge(
+    float w,
+    bool negativeArea,
+    bool includeOnEdge)
+{
+    if (negativeArea) {
+        return
+            (w < 0.0f) ||
+            (w == 0.0f && includeOnEdge);
+    }
+
+    return
+        (w > 0.0f) ||
+        (w == 0.0f && includeOnEdge);
+}
 
 void drawTriangleDepth(
     uint32_t* framebuffer,
@@ -107,6 +134,41 @@ void drawTriangleDepth(
 
     if (area == 0.0f) {
         return;
+    }
+
+    bool negativeArea =
+        area < 0.0f;
+
+    bool edge0TopLeft;
+    bool edge1TopLeft;
+    bool edge2TopLeft;
+
+    if (negativeArea) {
+
+        // w0 = edge(v1 -> v2)
+        edge0TopLeft =
+            isTopLeftEdge(v1, v2);
+
+        // w1 = edge(v2 -> v0)
+        edge1TopLeft =
+            isTopLeftEdge(v2, v0);
+
+        // w2 = edge(v0 -> v1)
+        edge2TopLeft =
+            isTopLeftEdge(v0, v1);
+
+    } else {
+
+        // 逆 winding の場合はedge方向も反転して
+        // 同じtop-left規則に揃える
+        edge0TopLeft =
+            isTopLeftEdge(v2, v1);
+
+        edge1TopLeft =
+            isTopLeftEdge(v0, v2);
+
+        edge2TopLeft =
+            isTopLeftEdge(v1, v0);
     }
 
     float invArea = 1.0f / area;
@@ -231,12 +293,9 @@ void drawTriangleDepth(
                     invZ += stepInvZX;
 
                     bool inside =
-                        (currentW0 >= 0.0f &&
-                        currentW1 >= 0.0f &&
-                        currentW2 >= 0.0f) ||
-                        (currentW0 <= 0.0f &&
-                        currentW1 <= 0.0f &&
-                        currentW2 <= 0.0f);
+                        passesEdge(currentW0, negativeArea, edge0TopLeft) &&
+                        passesEdge(currentW1, negativeArea, edge1TopLeft) &&
+                        passesEdge(currentW2, negativeArea, edge2TopLeft);
 
                     if (!inside) {
                         continue;
