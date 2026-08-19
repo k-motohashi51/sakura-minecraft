@@ -297,6 +297,10 @@ void drawTriangleDepth(
 
             spanEndX = std::min(spanEndX, maxX + 1);
 
+            float beginW0 = 0.0f;
+            float beginW1 = 0.0f;
+            float beginW2 = 0.0f;
+
             if (spanBeginX < spanEndX) {
 
                 float beginOffset =
@@ -304,15 +308,15 @@ void drawTriangleDepth(
                         spanBeginX - minX
                     );
 
-                float beginW0 =
+                beginW0 =
                     rowW0 +
                     stepX0 * beginOffset;
 
-                float beginW1 =
+                beginW1 =
                     rowW1 +
                     stepX1 * beginOffset;
 
-                float beginW2 =
+                beginW2 =
                     rowW2 +
                     stepX2 * beginOffset;
 
@@ -382,13 +386,18 @@ void drawTriangleDepth(
 
             if (spanBeginX < spanEndX) {
 
-                float xOffset = static_cast<float>(spanBeginX - minX);
+                float xOffset =
+                    static_cast<float>(
+                        spanBeginX - minX
+                    );
 
-                float w0 = rowW0 + stepX0 * xOffset;
-                float w1 = rowW1 + stepX1 * xOffset;
-                float w2 = rowW2 + stepX2 * xOffset;
+                // 左trimで確定したedge値をそのまま使う
+                float w0 = beginW0;
+                float w1 = beginW1;
+                float w2 = beginW2;
 
-                float invZ = rowInvZ + stepInvZX * xOffset;
+                float invZ =
+                    rowInvZ + stepInvZX * xOffset;
 
                 for (int x = spanBeginX; x < spanEndX; ++x) {
 
