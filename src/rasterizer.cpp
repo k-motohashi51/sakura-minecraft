@@ -32,6 +32,8 @@ void drawTriangleDepth(
     uint32_t color,
     RasterStats& stats)
 {
+    constexpr float SCANLINE_EPSILON = 0.001f;
+
     int minX = static_cast<int>(
         std::floor(std::min({v0.x, v1.x, v2.x}))
     );
@@ -195,8 +197,8 @@ void drawTriangleDepth(
 
             // pixel中心 x + 0.5 が
             // [leftX, rightX] に入るXだけを走査する
-            int spanMinX = static_cast<int>(std::ceil(leftX - 0.5f));
-            int spanMaxX = static_cast<int>(std::floor(rightX - 0.5f));
+            int spanMinX = static_cast<int>(std::ceil(leftX - 0.5f - SCANLINE_EPSILON));
+            int spanMaxX = static_cast<int>(std::floor(rightX - 0.5f + SCANLINE_EPSILON));
 
             spanMinX = std::max(spanMinX, minX);
             spanMaxX = std::min(spanMaxX, maxX);
