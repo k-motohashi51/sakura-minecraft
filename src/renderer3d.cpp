@@ -4,6 +4,15 @@
 #include "graphics.hpp"
 #include "renderer3d.hpp"
 
+static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
+
+static void clearDepthBuffer()
+{
+    for (int i = 0; i < GAME_WIDTH * GAME_HEIGHT; ++i) {
+        depthBuffer[i] = 0;
+    }
+}
+
 static const Vec3 cubeVertices[8] =
 {
     {-0.5f, -0.5f, -0.5f},
@@ -37,11 +46,19 @@ static const CubeFace cubeFaces[6] =
     {{3, 7, 6, 2},  0,  1,  0}  // +Y
 };
 
+struct ProjectedVertex
+{
+    float x;
+    float y;
+    float invZ;
+};
+
+
 // Back-face culling（裏面除去）
 static bool isBackFace(
-    const Vec2& a,
-    const Vec2& b,
-    const Vec2& c)
+    const ProjectedVertex& a,
+    const ProjectedVertex& b,
+    const ProjectedVertex& c)
 {
     float cross =
         (b.x - a.x) * (c.y - a.y) -
@@ -50,25 +67,27 @@ static bool isBackFace(
     return cross <= 0.0f;
 }
 
-
 // 透視投影
 static bool project(
     const Vec3& p,
-    Vec2& screen)
+    ProjectedVertex& screen)
 {
-    if (p.z <= 0.1f) {
+    constexpr float NEAR_Z = 0.1f;
+    constexpr float focalLength = 80.0f;
+
+    if (p.z <= NEAR_Z) {
         return false;
     }
 
-    constexpr float focalLength = 80.0f;
+    screen.invZ = 1.0f / p.z;
 
     screen.x =
         GAME_WIDTH * 0.5f +
-        p.x / p.z * focalLength;
+        p.x * screen.invZ * focalLength;
 
     screen.y =
         GAME_HEIGHT * 0.5f -
-        p.y / p.z * focalLength;
+        p.y * screen.invZ * focalLength;
 
     return true;
 }
@@ -107,6 +126,8 @@ void renderVoxelWorld(
     const Camera3D& camera,
     uint32_t* framebuffer)
 {
+    clearDepthBuffer();
+
     for (int y = 0; y < WORLD_Y; ++y) {
         for (int z = 0; z < WORLD_Z; ++z) {
             for (int x = 0; x < WORLD_X; ++x) {
@@ -133,7 +154,7 @@ void renderVoxelWorld(
                         continue;
                     }
 
-                    Vec2 projected[4];
+                    ProjectedVertex projected[4];
                     bool visible = true;
 
                     for (int i = 0; i < 4; ++i) {
