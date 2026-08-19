@@ -39,6 +39,10 @@ struct BenchmarkSample
     double pixelsTested = 0.0;
     double pixelsInside = 0.0;
     double pixelsDepthPassed = 0.0;
+
+    double edge0Rejected = 0.0;
+    double edge1Rejected = 0.0;
+    double edge2Rejected = 0.0;
 };
 
 struct BenchmarkLogger
@@ -67,6 +71,10 @@ struct BenchmarkLogger
     long long pixelsTestedTotal = 0;
     long long pixelsInsideTotal = 0;
     long long pixelsDepthPassedTotal = 0;
+
+    long long edge0RejectedTotal = 0;
+    long long edge1RejectedTotal = 0;
+    long long edge2RejectedTotal = 0;
 
     std::vector<BenchmarkSample> samples{};
 };

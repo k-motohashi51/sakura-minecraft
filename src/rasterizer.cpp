@@ -297,10 +297,41 @@ void drawTriangleDepth(
 
                     invZ += stepInvZX;
 
+                    bool pass0 =
+                        passesEdge(
+                            currentW0,
+                            negativeArea,
+                            edge0TopLeft
+                        );
+
+                    bool pass1 =
+                        passesEdge(
+                            currentW1,
+                            negativeArea,
+                            edge1TopLeft
+                        );
+
+                    bool pass2 =
+                        passesEdge(
+                            currentW2,
+                            negativeArea,
+                            edge2TopLeft
+                        );
+
+                    if (!pass0) {
+                        ++stats.edge0Rejected;
+                    }
+
+                    if (!pass1) {
+                        ++stats.edge1Rejected;
+                    }
+
+                    if (!pass2) {
+                        ++stats.edge2Rejected;
+                    }
+
                     bool inside =
-                        passesEdge(currentW0, negativeArea, edge0TopLeft) &&
-                        passesEdge(currentW1, negativeArea, edge1TopLeft) &&
-                        passesEdge(currentW2, negativeArea, edge2TopLeft);
+                        pass0 && pass1 && pass2;
 
                     if (!inside) {
                         continue;
