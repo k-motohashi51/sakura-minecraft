@@ -47,8 +47,6 @@ void drawRect(
     }
 }
 
-#include <cstdlib>
-
 // Bresenham系の線描画
 void drawLine(
     uint32_t* framebuffer,

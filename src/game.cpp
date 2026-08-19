@@ -40,6 +40,19 @@ static const CubeFace cubeFaces[6] =
     {{3, 7, 6, 2},  0,  1,  0}  // +Y
 };
 
+// Back-face culling（裏面除去）
+static bool isBackFace(
+    const Vec2& a,
+    const Vec2& b,
+    const Vec2& c)
+{
+    float cross =
+        (b.x - a.x) * (c.y - a.y) -
+        (b.y - a.y) * (c.x - a.x);
+
+    return cross <= 0.0f;
+}
+
 
 // 透視投影
 static bool project(
@@ -217,6 +230,10 @@ void gameRender(
                     }
 
                     if (!visible) {
+                        continue;
+                    }
+
+                    if (isBackFace(projected[0], projected[1], projected[2])) {
                         continue;
                     }
 
