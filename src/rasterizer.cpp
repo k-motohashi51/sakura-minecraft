@@ -193,8 +193,10 @@ void drawTriangleDepth(
             float leftX  = std::min(longX, shortX);
             float rightX = std::max(longX, shortX);
 
-            int spanMinX = static_cast<int>(std::floor(leftX));
-            int spanMaxX = static_cast<int>(std::ceil(rightX));
+            // pixel中心 x + 0.5 が
+            // [leftX, rightX] に入るXだけを走査する
+            int spanMinX = static_cast<int>(std::ceil(leftX - 0.5f));
+            int spanMaxX = static_cast<int>(std::floor(rightX - 0.5f));
 
             spanMinX = std::max(spanMinX, minX);
             spanMaxX = std::min(spanMaxX, maxX);
