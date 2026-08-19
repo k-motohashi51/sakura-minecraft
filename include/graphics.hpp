@@ -30,3 +30,11 @@ void drawLine(
     int y1,
     uint32_t color
 );
+
+void drawTriangle(
+    uint32_t* framebuffer,
+    int x0, int y0,
+    int x1, int y1,
+    int x2, int y2,
+    uint32_t color
+);

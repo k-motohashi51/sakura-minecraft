@@ -220,23 +220,54 @@ void gameRender(
                         continue;
                     }
 
-                    // 四角形の4辺を描く
-                    for (int i = 0; i < 4; ++i) {
+                    uint32_t color;
 
-                        int next = (i + 1) % 4;
+                    switch (block) {
+                    case BlockType::Grass:
+                        color = 0x40A040;
+                        break;
 
-                        drawLine(
-                            framebuffer,
+                    case BlockType::Dirt:
+                        color = 0x805020;
+                        break;
 
-                            static_cast<int>(projected[i].x),
-                            static_cast<int>(projected[i].y),
+                    case BlockType::Stone:
+                        color = 0x808080;
+                        break;
 
-                            static_cast<int>(projected[next].x),
-                            static_cast<int>(projected[next].y),
-
-                            0xFFFFFF
-                        );
+                    default:
+                        color = 0xFFFFFF;
+                        break;
                     }
+
+                    // 四角形を2枚の三角形として塗る
+                    drawTriangle(
+                        framebuffer,
+                        static_cast<int>(projected[0].x),
+                        static_cast<int>(projected[0].y),
+
+                        static_cast<int>(projected[1].x),
+                        static_cast<int>(projected[1].y),
+
+                        static_cast<int>(projected[2].x),
+                        static_cast<int>(projected[2].y),
+
+                        color
+                    );
+
+                    drawTriangle(
+                        framebuffer,
+                        static_cast<int>(projected[0].x),
+                        static_cast<int>(projected[0].y),
+
+                        static_cast<int>(projected[2].x),
+                        static_cast<int>(projected[2].y),
+
+                        static_cast<int>(projected[3].x),
+                        static_cast<int>(projected[3].y),
+
+                        color
+                    );
                 }
             }
         }
