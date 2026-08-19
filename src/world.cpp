@@ -6,13 +6,12 @@ BlockType getBlock(
     int y,
     int z)
 {
-    if (x < 0 || x >= WORLD_X ||
-        y < 0 || y >= WORLD_Y ||
-        z < 0 || z >= WORLD_Z) {
-        return BlockType::Air;
-    }
-
-    return world.blocks[x + z * WORLD_X + y * WORLD_X * WORLD_Z];
+    return getChunkBlock(
+        world.chunk,
+        x,
+        y,
+        z
+    );
 }
 
 void setBlock(
@@ -22,13 +21,13 @@ void setBlock(
     int z,
     BlockType block)
 {
-    if (x < 0 || x >= WORLD_X ||
-        y < 0 || y >= WORLD_Y ||
-        z < 0 || z >= WORLD_Z) {
-        return;
-    }
-
-    world.blocks[x + z * WORLD_X + y * WORLD_X * WORLD_Z] = block;
+    setChunkBlock(
+        world.chunk,
+        x,
+        y,
+        z,
+        block
+    );
 }
 
 void generateWorld(World& world)

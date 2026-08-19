@@ -1,26 +1,17 @@
 #pragma once
 
-#include <cstdint>
+#include "chunk.hpp"
 
-enum class BlockType : uint8_t
-{
-    Air,
-    Grass,
-    Dirt,
-    Stone
-};
+// 今回はまだ「World = 1 Chunk」。
+// renderer3d.cppを変更せず移行するための一時的な定義。
+constexpr int WORLD_X = CHUNK_X;
+constexpr int WORLD_Y = CHUNK_Y;
+constexpr int WORLD_Z = CHUNK_Z;
 
-constexpr int WORLD_X = 8;
-constexpr int WORLD_Y = 8;
-constexpr int WORLD_Z = 8;
 
 struct World
 {
-    BlockType blocks[
-        WORLD_X *
-        WORLD_Y *
-        WORLD_Z
-    ];
+    Chunk chunk{};
 };
 
 BlockType getBlock(

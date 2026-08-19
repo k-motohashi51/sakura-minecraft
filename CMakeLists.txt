@@ -13,6 +13,7 @@ add_library(sakura_core
     src/player.cpp
     src/interaction.cpp
     src/graphics.cpp
+    src/chunk.cpp
     src/world.cpp
     src/renderer3d.cpp
     src/debug_hud.cpp
