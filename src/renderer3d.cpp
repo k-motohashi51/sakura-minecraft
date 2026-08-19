@@ -195,6 +195,10 @@ static void drawTriangleDepth(
     float stepX1 = v0.y - v2.y;
     float stepX2 = v1.y - v0.y;
 
+    float stepY0 = v1.x - v2.x;
+    float stepY1 = v2.x - v0.x;
+    float stepY2 = v0.x - v1.x;
+
     // barycentric重みからinvZへ変換する係数
     float invZFactor0 = v0.invZ * invArea;
     float invZFactor1 = v1.invZ * invArea;
@@ -206,22 +210,30 @@ static void drawTriangleDepth(
         stepX1 * invZFactor1 +
         stepX2 * invZFactor2;
 
+    float stepInvZY =
+        stepY0 * invZFactor0 +
+        stepY1 * invZFactor1 +
+        stepY2 * invZFactor2;
+
     float startPx = static_cast<float>(minX) + 0.5f;
+    float startPy = static_cast<float>(minY) + 0.5f;
+
+    float rowW0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, startPx, startPy);
+    float rowW1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, startPy);
+    float rowW2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, startPy);
+
+    float rowInvZ =
+        rowW0 * invZFactor0 +
+        rowW1 * invZFactor1 +
+        rowW2 * invZFactor2;
 
     for (int y = minY; y <= maxY; ++y) {
 
-        float py = static_cast<float>(y) + 0.5f;
+        float w0 = rowW0;
+        float w1 = rowW1;
+        float w2 = rowW2;
 
-        // この走査行の先頭pixelだけ普通に計算
-        float w0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, startPx, py);
-        float w1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, py);
-        float w2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, py);
-
-        // この走査行の先頭pixelのinvZ
-        float invZ =
-            w0 * invZFactor0 +
-            w1 * invZFactor1 +
-            w2 * invZFactor2;
+        float invZ = rowInvZ;
 
         for (int x = minX; x <= maxX; ++x) {
 
@@ -285,6 +297,13 @@ static void drawTriangleDepth(
             depthBuffer[index] = newDepth;
             framebuffer[index] = color;
         }
+
+        // 次のY行の先頭pixel
+        rowW0 += stepY0;
+        rowW1 += stepY1;
+        rowW2 += stepY2;
+
+        rowInvZ += stepInvZY;
     }
 }
 
