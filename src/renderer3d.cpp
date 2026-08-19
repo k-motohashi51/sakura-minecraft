@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "config.hpp"
 #include "graphics.hpp"
@@ -52,6 +54,16 @@ struct ProjectedVertex
     float y;
     float invZ;
 };
+
+static float edgeFunction(
+    float ax, float ay,
+    float bx, float by,
+    float px, float py)
+{
+    return
+        (px - ax) * (by - ay) -
+        (py - ay) * (bx - ax);
+}
 
 
 // Back-face culling（裏面除去）
@@ -119,6 +131,126 @@ static Vec3 rotateX(
         p.y * c - p.z * s,
         p.y * s + p.z * c
     };
+}
+
+static void drawTriangleDepth(
+    uint32_t* framebuffer,
+    const ProjectedVertex& v0,
+    const ProjectedVertex& v1,
+    const ProjectedVertex& v2,
+    uint32_t color)
+{
+    int minX = static_cast<int>(
+        std::floor(std::min({v0.x, v1.x, v2.x}))
+    );
+
+    int maxX = static_cast<int>(
+        std::ceil(std::max({v0.x, v1.x, v2.x}))
+    );
+
+    int minY = static_cast<int>(
+        std::floor(std::min({v0.y, v1.y, v2.y}))
+    );
+
+    int maxY = static_cast<int>(
+        std::ceil(std::max({v0.y, v1.y, v2.y}))
+    );
+
+    minX = std::max(minX, 0);
+    maxX = std::min(maxX, GAME_WIDTH - 1);
+
+    minY = std::max(minY, 0);
+    maxY = std::min(maxY, GAME_HEIGHT - 1);
+
+    float area = edgeFunction(
+        v0.x, v0.y,
+        v1.x, v1.y,
+        v2.x, v2.y
+    );
+
+    if (area == 0.0f) {
+        return;
+    }
+
+    float invArea = 1.0f / area;
+
+    for (int y = minY; y <= maxY; ++y) {
+        for (int x = minX; x <= maxX; ++x) {
+
+            float px = static_cast<float>(x) + 0.5f;
+            float py = static_cast<float>(y) + 0.5f;
+
+            float w0 = edgeFunction(
+                v1.x, v1.y,
+                v2.x, v2.y,
+                px, py
+            );
+
+            float w1 = edgeFunction(
+                v2.x, v2.y,
+                v0.x, v0.y,
+                px, py
+            );
+
+            float w2 = edgeFunction(
+                v0.x, v0.y,
+                v1.x, v1.y,
+                px, py
+            );
+
+            bool inside =
+                (w0 >= 0.0f &&
+                 w1 >= 0.0f &&
+                 w2 >= 0.0f) ||
+                (w0 <= 0.0f &&
+                 w1 <= 0.0f &&
+                 w2 <= 0.0f);
+
+            if (!inside) {
+                continue;
+            }
+
+            // barycentric座標
+            float b0 = w0 * invArea;
+            float b1 = w1 * invArea;
+            float b2 = w2 * invArea;
+
+            // 1/z を線形補間
+            float invZ =
+                b0 * v0.invZ +
+                b1 * v1.invZ +
+                b2 * v2.invZ;
+
+            // uint16_tの深度値へ変換
+            constexpr float DEPTH_SCALE = 6553.5f;
+
+            float scaledDepth =
+                invZ * DEPTH_SCALE;
+
+            scaledDepth =
+                std::clamp(
+                    scaledDepth,
+                    0.0f,
+                    65535.0f
+                );
+
+            uint16_t newDepth =
+                static_cast<uint16_t>(
+                    scaledDepth
+                );
+
+            int index =
+                y * GAME_WIDTH + x;
+
+            // invZは近いほど大きい
+            if (newDepth <= depthBuffer[index]) {
+                continue;
+            }
+
+            depthBuffer[index] = newDepth;
+            framebuffer[index] = color;
+        }
+    }
 }
 
 void renderVoxelWorld(
@@ -213,31 +345,19 @@ void renderVoxelWorld(
                     }
 
                     // 四角形を2枚の三角形として塗る
-                    drawTriangle(
+                    drawTriangleDepth(
                         framebuffer,
-                        static_cast<int>(projected[0].x),
-                        static_cast<int>(projected[0].y),
-
-                        static_cast<int>(projected[1].x),
-                        static_cast<int>(projected[1].y),
-
-                        static_cast<int>(projected[2].x),
-                        static_cast<int>(projected[2].y),
-
+                        projected[0],
+                        projected[1],
+                        projected[2],
                         color
                     );
 
-                    drawTriangle(
+                    drawTriangleDepth(
                         framebuffer,
-                        static_cast<int>(projected[0].x),
-                        static_cast<int>(projected[0].y),
-
-                        static_cast<int>(projected[2].x),
-                        static_cast<int>(projected[2].y),
-
-                        static_cast<int>(projected[3].x),
-                        static_cast<int>(projected[3].y),
-
+                        projected[0],
+                        projected[2],
+                        projected[3],
                         color
                     );
                 }
