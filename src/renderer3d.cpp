@@ -6,6 +6,8 @@
 #include "graphics.hpp"
 #include "renderer3d.hpp"
 
+static constexpr int RENDER_DISTANCE_CHUNKS = 1;
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 static void clearDepthBuffer()
@@ -287,111 +289,165 @@ void renderVoxelWorld(
 {
     clearDepthBuffer();
 
-    for (int y = 0; y < WORLD_Y; ++y) {
-        for (int z = 0; z < WORLD_Z; ++z) {
-            for (int x = 0; x < WORLD_X; ++x) {
+    // カメラがいるチャンク
+    int cameraChunkX =
+        static_cast<int>(
+            std::floor(
+                camera.position.x /
+                static_cast<float>(CHUNK_X)
+            )
+        );
 
-                BlockType block =
-                    getBlock(world, x, y, z);
+    int cameraChunkZ =
+        static_cast<int>(
+            std::floor(
+                camera.position.z /
+                static_cast<float>(CHUNK_Z)
+            )
+        );
 
-                if (block == BlockType::Air) {
-                    continue;
-                }
+    // 描画するチャンク範囲
+    int minChunkX =
+        std::max(
+            0,
+            cameraChunkX - RENDER_DISTANCE_CHUNKS
+        );
 
-                for (const CubeFace& face : cubeFaces) {
+    int maxChunkX =
+        std::min(
+            WORLD_CHUNKS_X - 1,
+            cameraChunkX + RENDER_DISTANCE_CHUNKS
+        );
 
-                    BlockType neighbor =
-                        getBlock(
-                            world,
-                            x + face.neighborX,
-                            y + face.neighborY,
-                            z + face.neighborZ
-                        );
+    int minChunkZ =
+        std::max(
+            0,
+            cameraChunkZ - RENDER_DISTANCE_CHUNKS
+        );
 
-                    // 隣もブロックなら、この面は見えない
-                    if (neighbor != BlockType::Air) {
-                        continue;
-                    }
+    int maxChunkZ =
+        std::min(
+            WORLD_CHUNKS_Z - 1,
+            cameraChunkZ + RENDER_DISTANCE_CHUNKS
+        );
 
-                    ProjectedVertex projected[4];
-                    bool visible = true;
+    for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
 
-                    for (int i = 0; i < 4; ++i) {
+            int baseX = chunkX * CHUNK_X;
+            int baseZ = chunkZ * CHUNK_Z;
 
-                        Vec3 p =
-                            cubeVertices[
-                                face.vertices[i]
-                            ];
+            for (int y = 0; y < WORLD_Y; ++y) {
+                for (int localZ = 0; localZ < CHUNK_Z; ++localZ) {
+                    for (int localX = 0; localX < CHUNK_X; ++localX) {
 
-                        // ブロックの位置
-                        p.x += static_cast<float>(x);
-                        p.y += static_cast<float>(y);
-                        p.z += static_cast<float>(z);
+                        int x = baseX + localX;
+                        int z = baseZ + localZ;
 
-                        // カメラ位置
-                        p.x -= camera.position.x;
-                        p.y -= camera.position.y;
-                        p.z -= camera.position.z;
+                        
+                        BlockType block =
+                            getBlock(world, x, y, z);
 
-                        // カメラ回転
-                        p = rotateY(p, -camera.yaw);
-                        p = rotateX(p, -camera.pitch);
+                        if (block == BlockType::Air) {
+                            continue;
+                        }
 
-                        if (!project(p, projected[i])) {
-                            visible = false;
-                            break;
+                        for (const CubeFace& face : cubeFaces) {
+
+                            BlockType neighbor =
+                                getBlock(
+                                    world,
+                                    x + face.neighborX,
+                                    y + face.neighborY,
+                                    z + face.neighborZ
+                                );
+
+                            // 隣もブロックなら、この面は見えない
+                            if (neighbor != BlockType::Air) {
+                                continue;
+                            }
+
+                            ProjectedVertex projected[4];
+                            bool visible = true;
+
+                            for (int i = 0; i < 4; ++i) {
+
+                                Vec3 p =
+                                    cubeVertices[
+                                        face.vertices[i]
+                                    ];
+
+                                // ブロックの位置
+                                p.x += static_cast<float>(x);
+                                p.y += static_cast<float>(y);
+                                p.z += static_cast<float>(z);
+
+                                // カメラ位置
+                                p.x -= camera.position.x;
+                                p.y -= camera.position.y;
+                                p.z -= camera.position.z;
+
+                                // カメラ回転
+                                p = rotateY(p, -camera.yaw);
+                                p = rotateX(p, -camera.pitch);
+
+                                if (!project(p, projected[i])) {
+                                    visible = false;
+                                    break;
+                                }
+                            }
+
+                            if (!visible) {
+                                continue;
+                            }
+
+                            if (isBackFace(projected[0], projected[1], projected[2])) {
+                                continue;
+                            }
+
+                            uint32_t color;
+
+                            switch (block) {
+                            case BlockType::Grass:
+                                color = 0x40A040;
+                                break;
+
+                            case BlockType::Dirt:
+                                color = 0x805020;
+                                break;
+
+                            case BlockType::Stone:
+                                color = 0x808080;
+                                break;
+
+                            default:
+                                color = 0xFFFFFF;
+                                break;
+                            }
+
+                            color = shadeColor(
+                                color,
+                                face.light
+                            );
+
+                            // 四角形を2枚の三角形として塗る
+                            drawTriangleDepth(
+                                framebuffer,
+                                projected[0],
+                                projected[1],
+                                projected[2],
+                                color
+                            );
+
+                            drawTriangleDepth(
+                                framebuffer,
+                                projected[0],
+                                projected[2],
+                                projected[3],
+                                color
+                            );
                         }
                     }
-
-                    if (!visible) {
-                        continue;
-                    }
-
-                    if (isBackFace(projected[0], projected[1], projected[2])) {
-                        continue;
-                    }
-
-                    uint32_t color;
-
-                    switch (block) {
-                    case BlockType::Grass:
-                        color = 0x40A040;
-                        break;
-
-                    case BlockType::Dirt:
-                        color = 0x805020;
-                        break;
-
-                    case BlockType::Stone:
-                        color = 0x808080;
-                        break;
-
-                    default:
-                        color = 0xFFFFFF;
-                        break;
-                    }
-
-                    color = shadeColor(
-                        color,
-                        face.light
-                    );
-
-                    // 四角形を2枚の三角形として塗る
-                    drawTriangleDepth(
-                        framebuffer,
-                        projected[0],
-                        projected[1],
-                        projected[2],
-                        color
-                    );
-
-                    drawTriangleDepth(
-                        framebuffer,
-                        projected[0],
-                        projected[2],
-                        projected[3],
-                        color
-                    );
                 }
             }
         }

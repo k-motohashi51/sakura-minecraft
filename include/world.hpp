@@ -2,8 +2,8 @@
 
 #include "chunk.hpp"
 
-constexpr int WORLD_CHUNKS_X = 1;
-constexpr int WORLD_CHUNKS_Z = 1;
+constexpr int WORLD_CHUNKS_X = 3;
+constexpr int WORLD_CHUNKS_Z = 3;
 
 constexpr int WORLD_CHUNK_COUNT =
     WORLD_CHUNKS_X *
