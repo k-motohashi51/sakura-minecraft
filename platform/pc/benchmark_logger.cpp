@@ -31,6 +31,10 @@ static void resetSample(
     logger.edge0RejectedTotal = 0;
     logger.edge1RejectedTotal = 0;
     logger.edge2RejectedTotal = 0;
+
+    logger.rejectedAtBeginTotal = 0;
+    logger.rejectedAtEndTotal = 0;
+    logger.rejectedInteriorTotal = 0;
 }
 
 void recordBenchmarkFrame(
@@ -116,6 +120,15 @@ void recordBenchmarkFrame(
 
     logger.edge2RejectedTotal +=
         renderStats.edge2Rejected;    
+
+    logger.rejectedAtBeginTotal +=
+        renderStats.rejectedAtBegin;
+
+    logger.rejectedAtEndTotal +=
+        renderStats.rejectedAtEnd;
+
+    logger.rejectedInteriorTotal +=
+        renderStats.rejectedInterior;
 
     ++logger.frameCount;
 
@@ -228,6 +241,18 @@ void recordBenchmarkFrame(
         logger.edge2RejectedTotal /
         frameCount;
 
+    sample.rejectedAtBegin =
+        logger.rejectedAtBeginTotal /
+        frameCount;
+
+    sample.rejectedAtEnd =
+        logger.rejectedAtEndTotal /
+        frameCount;
+
+    sample.rejectedInterior =
+        logger.rejectedInteriorTotal /
+        frameCount;
+
     // ---- Benchmark state ----
 
     sample.benchmarkMode =
@@ -273,7 +298,10 @@ bool writeBenchmarkCsv(
         << "pixels_depth_passed,"
         << "edge0_rejected,"
         << "edge1_rejected,"
-        << "edge2_rejected\n";
+        << "edge2_rejected,"
+        << "rejected_at_begin,"
+        << "rejected_at_end,"
+        << "rejected_interior\n";
 
     file
         << std::fixed
@@ -315,7 +343,10 @@ bool writeBenchmarkCsv(
             << sample.pixelsDepthPassed << ","
             << sample.edge0Rejected << ","
             << sample.edge1Rejected << ","
-            << sample.edge2Rejected
+            << sample.edge2Rejected << ","
+            << sample.rejectedAtBegin << ","
+            << sample.rejectedAtEnd << ","
+            << sample.rejectedInterior
             << "\n";
     }
 

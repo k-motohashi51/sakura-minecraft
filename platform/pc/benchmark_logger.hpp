@@ -43,6 +43,10 @@ struct BenchmarkSample
     double edge0Rejected = 0.0;
     double edge1Rejected = 0.0;
     double edge2Rejected = 0.0;
+
+    double rejectedAtBegin = 0.0;
+    double rejectedAtEnd = 0.0;
+    double rejectedInterior = 0.0;
 };
 
 struct BenchmarkLogger
@@ -75,6 +79,10 @@ struct BenchmarkLogger
     long long edge0RejectedTotal = 0;
     long long edge1RejectedTotal = 0;
     long long edge2RejectedTotal = 0;
+
+    long long rejectedAtBeginTotal = 0;
+    long long rejectedAtEndTotal = 0;
+    long long rejectedInteriorTotal = 0;
 
     std::vector<BenchmarkSample> samples{};
 };

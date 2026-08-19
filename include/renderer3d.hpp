@@ -34,6 +34,10 @@ struct RenderStats
     int edge0Rejected = 0;
     int edge1Rejected = 0;
     int edge2Rejected = 0;
+
+    int rejectedAtBegin = 0;
+    int rejectedAtEnd = 0;
+    int rejectedInterior = 0;
 };
 
 RenderStats renderVoxelWorld(

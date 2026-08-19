@@ -453,6 +453,17 @@ void drawTriangleDepth(
                         pass0 && pass1 && pass2;
 
                     if (!inside) {
+
+                        if (x == spanBeginX) {
+                            ++stats.rejectedAtBegin;
+
+                        } else if (x == spanEndX - 1) {
+                            ++stats.rejectedAtEnd;
+
+                        } else {
+                            ++stats.rejectedInterior;
+                        }
+
                         continue;
                     }
 
