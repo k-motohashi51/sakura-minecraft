@@ -11,7 +11,7 @@ enum class BlockType : uint8_t
 };
 
 constexpr int WORLD_X = 8;
-constexpr int WORLD_Y = 4;
+constexpr int WORLD_Y = 8;
 constexpr int WORLD_Z = 8;
 
 struct World

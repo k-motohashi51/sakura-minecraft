@@ -20,11 +20,24 @@ static const Vec3 cubeVertices[8] =
     {-0.5f,  0.5f,  0.5f}
 };
 
-static const int cubeEdges[12][2] =
+struct CubeFace
 {
-    {0,1}, {1,2}, {2,3}, {3,0},
-    {4,5}, {5,6}, {6,7}, {7,4},
-    {0,4}, {1,5}, {2,6}, {3,7}
+    int vertices[4];
+
+    // この面の外側にある隣接ブロックの方向
+    int neighborX;
+    int neighborY;
+    int neighborZ;
+};
+
+static const CubeFace cubeFaces[6] =
+{
+    {{0, 3, 2, 1},  0,  0, -1}, // -Z
+    {{4, 5, 6, 7},  0,  0,  1}, // +Z
+    {{0, 4, 7, 3}, -1,  0,  0}, // -X
+    {{1, 2, 6, 5},  1,  0,  0}, // +X
+    {{0, 1, 5, 4},  0, -1,  0}, // -Y
+    {{3, 7, 6, 2},  0,  1,  0}  // +Y
 };
 
 
@@ -158,49 +171,72 @@ void gameRender(
                     continue;
                 }
 
-                Vec3 cubePosition{
-                    static_cast<float>(x),
-                    static_cast<float>(y),
-                    static_cast<float>(z)
-                };
+                for (const CubeFace& face : cubeFaces) {
 
-                Vec2 projected[8];
-                bool visible[8];
+                    BlockType neighbor =
+                        getBlock(
+                            game.world,
+                            x + face.neighborX,
+                            y + face.neighborY,
+                            z + face.neighborZ
+                        );
 
-                for (int i = 0; i < 8; ++i) {
-                    Vec3 p = cubeVertices[i];
-
-                    p.x += cubePosition.x;
-                    p.y += cubePosition.y;
-                    p.z += cubePosition.z;
-
-                    p.x -= game.cameraX;
-                    p.y -= game.cameraY;
-                    p.z -= game.cameraZ;
-
-                    p = rotateY(p, -game.yaw);
-                    p = rotateX(p, -game.pitch);
-
-                    visible[i] =
-                        project(p, projected[i]);
-                }
-
-                for (const auto& edge : cubeEdges) {
-                    int a = edge[0];
-                    int b = edge[1];
-
-                    if (!visible[a] || !visible[b]) {
+                    // 隣もブロックなら、この面は見えない
+                    if (neighbor != BlockType::Air) {
                         continue;
                     }
 
-                    drawLine(
-                        framebuffer,
-                        static_cast<int>(projected[a].x),
-                        static_cast<int>(projected[a].y),
-                        static_cast<int>(projected[b].x),
-                        static_cast<int>(projected[b].y),
-                        0xFFFFFF
-                    );
+                    Vec2 projected[4];
+                    bool visible = true;
+
+                    for (int i = 0; i < 4; ++i) {
+
+                        Vec3 p =
+                            cubeVertices[
+                                face.vertices[i]
+                            ];
+
+                        // ブロックの位置
+                        p.x += static_cast<float>(x);
+                        p.y += static_cast<float>(y);
+                        p.z += static_cast<float>(z);
+
+                        // カメラ位置
+                        p.x -= game.cameraX;
+                        p.y -= game.cameraY;
+                        p.z -= game.cameraZ;
+
+                        // カメラ回転
+                        p = rotateY(p, -game.yaw);
+                        p = rotateX(p, -game.pitch);
+
+                        if (!project(p, projected[i])) {
+                            visible = false;
+                            break;
+                        }
+                    }
+
+                    if (!visible) {
+                        continue;
+                    }
+
+                    // 四角形の4辺を描く
+                    for (int i = 0; i < 4; ++i) {
+
+                        int next = (i + 1) % 4;
+
+                        drawLine(
+                            framebuffer,
+
+                            static_cast<int>(projected[i].x),
+                            static_cast<int>(projected[i].y),
+
+                            static_cast<int>(projected[next].x),
+                            static_cast<int>(projected[next].y),
+
+                            0xFFFFFF
+                        );
+                    }
                 }
             }
         }
