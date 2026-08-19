@@ -1,16 +1,46 @@
 #include "world.hpp"
 
+static int getChunkIndex(
+    int chunkX,
+    int chunkZ)
+{
+    return
+        chunkX +
+        chunkZ * WORLD_CHUNKS_X;
+}
+
 BlockType getBlock(
     const World& world,
     int x,
     int y,
     int z)
 {
+    if (x < 0 || x >= WORLD_X ||
+        y < 0 || y >= WORLD_Y ||
+        z < 0 || z >= WORLD_Z) {
+
+        return BlockType::Air;
+    }
+
+    int chunkX = x / CHUNK_X;
+    int chunkZ = z / CHUNK_Z;
+
+    int localX = x % CHUNK_X;
+    int localZ = z % CHUNK_Z;
+
+    const Chunk& chunk =
+        world.chunks[
+            getChunkIndex(
+                chunkX,
+                chunkZ
+            )
+        ];
+
     return getChunkBlock(
-        world.chunk,
-        x,
+        chunk,
+        localX,
         y,
-        z
+        localZ
     );
 }
 
@@ -21,11 +51,32 @@ void setBlock(
     int z,
     BlockType block)
 {
+    if (x < 0 || x >= WORLD_X ||
+        y < 0 || y >= WORLD_Y ||
+        z < 0 || z >= WORLD_Z) {
+
+        return;
+    }
+
+    int chunkX = x / CHUNK_X;
+    int chunkZ = z / CHUNK_Z;
+
+    int localX = x % CHUNK_X;
+    int localZ = z % CHUNK_Z;
+
+    Chunk& chunk =
+        world.chunks[
+            getChunkIndex(
+                chunkX,
+                chunkZ
+            )
+        ];
+
     setChunkBlock(
-        world.chunk,
-        x,
+        chunk,
+        localX,
         y,
-        z,
+        localZ,
         block
     );
 }

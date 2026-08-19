@@ -2,18 +2,26 @@
 
 #include "chunk.hpp"
 
-// 今回はまだ「World = 1 Chunk」。
-// renderer3d.cppを変更せず移行するための一時的な定義。
-constexpr int WORLD_X = CHUNK_X;
-constexpr int WORLD_Y = CHUNK_Y;
-constexpr int WORLD_Z = CHUNK_Z;
+constexpr int WORLD_CHUNKS_X = 1;
+constexpr int WORLD_CHUNKS_Z = 1;
 
+constexpr int WORLD_CHUNK_COUNT =
+    WORLD_CHUNKS_X *
+    WORLD_CHUNKS_Z;
+
+constexpr int WORLD_X =
+    CHUNK_X * WORLD_CHUNKS_X;
+
+constexpr int WORLD_Y =
+    CHUNK_Y;
+
+constexpr int WORLD_Z =
+    CHUNK_Z * WORLD_CHUNKS_Z;
 
 struct World
 {
-    Chunk chunk{};
+    Chunk chunks[WORLD_CHUNK_COUNT]{};
 };
-
 BlockType getBlock(
     const World& world,
     int x,
