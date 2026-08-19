@@ -15,6 +15,7 @@ add_library(sakura_core
     src/graphics.cpp
     src/world.cpp
     src/renderer3d.cpp
+    src/debug_hud.cpp
 )
 
 target_include_directories(sakura_core PUBLIC
