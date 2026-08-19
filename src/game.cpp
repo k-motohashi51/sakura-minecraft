@@ -7,6 +7,127 @@
 #include "graphics.hpp"
 #include "renderer3d.hpp"
 
+static constexpr float PLAYER_HALF_WIDTH = 0.30f;
+static constexpr float PLAYER_FEET_OFFSET = 1.50f;  // カメラ（目）から足まで
+static constexpr float PLAYER_HEAD_OFFSET = 0.30f;  // カメラ（目）から頭頂部まで
+
+static bool playerCollidesWithWorld(
+    const World& world,
+    float cameraX,
+    float cameraY,
+    float cameraZ)
+{
+    // プレイヤーのAABB
+    float playerMinX =
+        cameraX - PLAYER_HALF_WIDTH;
+
+    float playerMaxX =
+        cameraX + PLAYER_HALF_WIDTH;
+
+    float playerMinY =
+        cameraY - PLAYER_FEET_OFFSET;
+
+    float playerMaxY =
+        cameraY + PLAYER_HEAD_OFFSET;
+
+    float playerMinZ =
+        cameraZ - PLAYER_HALF_WIDTH;
+
+    float playerMaxZ =
+        cameraZ + PLAYER_HALF_WIDTH;
+
+    // プレイヤー周辺にある可能性のある
+    // ブロック座標を求める
+    int minBlockX =
+        static_cast<int>(
+            std::floor(playerMinX + 0.5f)
+        );
+
+    int maxBlockX =
+        static_cast<int>(
+            std::floor(playerMaxX + 0.5f)
+        );
+
+    int minBlockY =
+        static_cast<int>(
+            std::floor(playerMinY + 0.5f)
+        );
+
+    int maxBlockY =
+        static_cast<int>(
+            std::floor(playerMaxY + 0.5f)
+        );
+
+    int minBlockZ =
+        static_cast<int>(
+            std::floor(playerMinZ + 0.5f)
+        );
+
+    int maxBlockZ =
+        static_cast<int>(
+            std::floor(playerMaxZ + 0.5f)
+        );
+
+    for (int y = minBlockY; y <= maxBlockY; ++y) {
+        for (int z = minBlockZ; z <= maxBlockZ; ++z) {
+            for (int x = minBlockX; x <= maxBlockX; ++x) {
+
+                BlockType block =
+                    getBlock(
+                        world,
+                        x,
+                        y,
+                        z
+                    );
+
+                if (!isSolid(block)) {
+                    continue;
+                }
+
+                // ブロックは整数座標を中心として
+                // ±0.5の立方体
+                float blockMinX =
+                    static_cast<float>(x) - 0.5f;
+
+                float blockMaxX =
+                    static_cast<float>(x) + 0.5f;
+
+                float blockMinY =
+                    static_cast<float>(y) - 0.5f;
+
+                float blockMaxY =
+                    static_cast<float>(y) + 0.5f;
+
+                float blockMinZ =
+                    static_cast<float>(z) - 0.5f;
+
+                float blockMaxZ =
+                    static_cast<float>(z) + 0.5f;
+
+                bool overlapX =
+                    playerMaxX > blockMinX &&
+                    playerMinX < blockMaxX;
+
+                bool overlapY =
+                    playerMaxY > blockMinY &&
+                    playerMinY < blockMaxY;
+
+                bool overlapZ =
+                    playerMaxZ > blockMinZ &&
+                    playerMinZ < blockMaxZ;
+
+                if (overlapX &&
+                    overlapY &&
+                    overlapZ) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 static BlockTarget raycastBlock(
     const GameState& game)
 {
@@ -146,8 +267,8 @@ void gameUpdate(
     float rightZ =
         -std::sin(game.yaw);
 
-    // 移動
-    game.cameraX +=
+    // 移動量
+    float moveX =
         (
             forwardX * input.moveY +
             rightX   * input.moveX
@@ -155,7 +276,7 @@ void gameUpdate(
         MOVE_SPEED *
         deltaTime;
 
-    game.cameraZ +=
+    float moveZ =
         (
             forwardZ * input.moveY +
             rightZ   * input.moveX
@@ -163,10 +284,43 @@ void gameUpdate(
         MOVE_SPEED *
         deltaTime;
 
+    // モード別移動
+    if (game.mode == GameMode::Creative) {
+
+        game.cameraX += moveX;
+        game.cameraZ += moveZ;
+
+    } else {
+
+        float newX =
+            game.cameraX + moveX;
+
+        if (!playerCollidesWithWorld(
+                game.world,
+                newX,
+                game.cameraY,
+                game.cameraZ)) {
+
+            game.cameraX = newX;
+        }
+
+        float newZ =
+            game.cameraZ + moveZ;
+
+        if (!playerCollidesWithWorld(
+                game.world,
+                game.cameraX,
+                game.cameraY,
+                newZ)) {
+
+            game.cameraZ = newZ;
+        }
+    }
+
     // ブロック選択
     game.target =
         raycastBlock(game);
-        
+
     // RT
     bool breakPressed =
         input.breakBlock &&
@@ -199,17 +353,39 @@ void gameUpdate(
             raycastBlock(game);
     }
 
-    // 設置
+    // 設置、自分埋め込み対策
     if (placePressed &&
         game.target.valid) {
 
+        int placeX = game.target.placeX;
+        int placeY = game.target.placeY;
+        int placeZ = game.target.placeZ;
+
         setBlock(
             game.world,
-            game.target.placeX,
-            game.target.placeY,
-            game.target.placeZ,
+            placeX,
+            placeY,
+            placeZ,
             BlockType::Grass
         );
+
+        // Survivalで自分自身と重なったら
+        // 設置を取り消す
+        if (game.mode == GameMode::Survival &&
+            playerCollidesWithWorld(
+                game.world,
+                game.cameraX,
+                game.cameraY,
+                game.cameraZ)) {
+
+            setBlock(
+                game.world,
+                placeX,
+                placeY,
+                placeZ,
+                BlockType::Air
+            );
+        }
 
         game.target =
             raycastBlock(game);

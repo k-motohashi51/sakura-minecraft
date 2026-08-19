@@ -7,6 +7,12 @@
 #include "input.hpp"
 #include "world.hpp"
 
+enum class GameMode : uint8_t
+{
+    Survival,
+    Creative
+};
+
 struct BlockTarget
 {
     bool valid = false;
@@ -25,6 +31,8 @@ struct BlockTarget
 struct GameState
 {
     World world{};
+
+    GameMode mode = GameMode::Survival;
 
     float cameraX = 4.0f;
     float cameraY = 5.0f;
