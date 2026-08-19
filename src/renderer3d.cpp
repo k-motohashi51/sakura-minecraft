@@ -191,52 +191,69 @@ static void drawTriangleDepth(
 
     float invArea = 1.0f / area;
 
+    float stepX0 = v2.y - v1.y;
+    float stepX1 = v0.y - v2.y;
+    float stepX2 = v1.y - v0.y;
+
+    float startPx = static_cast<float>(minX) + 0.5f;
+
     for (int y = minY; y <= maxY; ++y) {
+
+        float py = static_cast<float>(y) + 0.5f;
+
+        // この走査行の先頭pixelだけ普通に計算
+        float w0 =
+            edgeFunction(
+                v1.x, v1.y,
+                v2.x, v2.y,
+                startPx, py
+            );
+
+        float w1 =
+            edgeFunction(
+                v2.x, v2.y,
+                v0.x, v0.y,
+                startPx, py
+            );
+
+        float w2 =
+            edgeFunction(
+                v0.x, v0.y,
+                v1.x, v1.y,
+                startPx, py
+            );
+
         for (int x = minX; x <= maxX; ++x) {
 
-            // 外接矩形内で調べたpixel
             ++stats.pixelsTested;
 
-            float px = static_cast<float>(x) + 0.5f;
-            float py = static_cast<float>(y) + 0.5f;
+            // 現在pixel用の値を保存
+            float currentW0 = w0;
+            float currentW1 = w1;
+            float currentW2 = w2;
 
-            float w0 = edgeFunction(
-                v1.x, v1.y,
-                v2.x, v2.y,
-                px, py
-            );
-
-            float w1 = edgeFunction(
-                v2.x, v2.y,
-                v0.x, v0.y,
-                px, py
-            );
-
-            float w2 = edgeFunction(
-                v0.x, v0.y,
-                v1.x, v1.y,
-                px, py
-            );
+            // 次pixelのedge値を先に作る
+            w0 += stepX0;
+            w1 += stepX1;
+            w2 += stepX2;
 
             bool inside =
-                (w0 >= 0.0f &&
-                 w1 >= 0.0f &&
-                 w2 >= 0.0f) ||
-                (w0 <= 0.0f &&
-                 w1 <= 0.0f &&
-                 w2 <= 0.0f);
+                (currentW0 >= 0.0f &&
+                currentW1 >= 0.0f &&
+                currentW2 >= 0.0f) ||
+                (currentW0 <= 0.0f &&
+                currentW1 <= 0.0f &&
+                currentW2 <= 0.0f);
 
             if (!inside) {
                 continue;
             }
 
-             // 三角形内部
             ++stats.pixelsInside;
 
-            // barycentric座標
-            float b0 = w0 * invArea;
-            float b1 = w1 * invArea;
-            float b2 = w2 * invArea;
+            float b0 = currentW0 * invArea;
+            float b1 = currentW1 * invArea;
+            float b2 = currentW2 * invArea;
 
             // 1/z を線形補間
             float invZ =
