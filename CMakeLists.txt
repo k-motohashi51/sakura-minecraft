@@ -11,6 +11,7 @@ find_package(SDL3 CONFIG REQUIRED)
 add_library(sakura_core
     src/game.cpp
     src/player.cpp
+    src/interaction.cpp
     src/graphics.cpp
     src/world.cpp
     src/renderer3d.cpp
