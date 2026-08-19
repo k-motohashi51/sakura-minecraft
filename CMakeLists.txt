@@ -28,6 +28,7 @@ target_include_directories(sakura_core PUBLIC
 add_executable(sakura_pc
     platform/pc/main.cpp
     platform/pc/sdl_input.cpp
+    platform/pc/benchmark_logger.cpp
 )
 
 target_link_libraries(sakura_pc PRIVATE

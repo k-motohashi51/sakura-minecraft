@@ -5,6 +5,7 @@
 
 #include "game.hpp"
 #include "sdl_input.hpp"
+#include "benchmark_logger.hpp"
 
 constexpr int WIDTH  = GAME_WIDTH;
 constexpr int HEIGHT = GAME_HEIGHT;
@@ -84,6 +85,11 @@ int main()
 
     SDL_free(gamepadIds);
 
+    BenchmarkLogger benchmark{};
+
+    const Uint64 performanceFrequency =
+        SDL_GetPerformanceFrequency();
+
     // ゲーム状態
     GameState game{};
     gameInit(game);
@@ -117,6 +123,9 @@ int main()
             input = readGamepad(gamepad);
         }
 
+        Uint64 updateStart =
+            SDL_GetPerformanceCounter();
+
         // ゲーム本体を1フレーム更新
         gameUpdate(
             game,
@@ -124,9 +133,44 @@ int main()
             deltaTime
         );
 
+        Uint64 updateEnd =
+            SDL_GetPerformanceCounter();
+
+        double updateMs =
+            static_cast<double>(
+                updateEnd - updateStart
+            ) *
+            1000.0 /
+            static_cast<double>(
+                performanceFrequency
+            );
+
+        Uint64 renderStart =
+            SDL_GetPerformanceCounter();
+
         gameRender(
             game,
             framebuffer
+        );
+
+        Uint64 renderEnd =
+            SDL_GetPerformanceCounter();
+
+        double renderMs =
+            static_cast<double>(
+                renderEnd - renderStart
+            ) *
+            1000.0 /
+            static_cast<double>(
+                performanceFrequency
+            );
+
+        recordBenchmarkFrame(
+            benchmark,
+            game,
+            deltaTime,
+            updateMs,
+            renderMs
         );
 
         // framebuffer → SDL Texture
@@ -149,6 +193,21 @@ int main()
 
         // 今は簡易的に約60fps
         SDL_Delay(16);
+    }
+
+    if (writeBenchmarkCsv(
+            benchmark,
+            "benchmark.csv")) {
+
+        std::printf(
+            "Benchmark written: benchmark.csv\n"
+        );
+
+    } else {
+
+        std::printf(
+            "Failed to write benchmark.csv\n"
+        );
     }
 
     if (gamepad) {
