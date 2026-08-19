@@ -263,7 +263,8 @@ void drawTriangleDepth(
                 static_cast<int>(std::ceil(leftX - 0.5f - SCANLINE_EPSILON));
 
             // exclusive end
-            int spanEndX = static_cast<int>(std::ceil(rightX - 0.5f));
+            int spanEndX =
+                static_cast<int>(std::ceil(rightX - 0.5f + SCANLINE_EPSILON));
 
             spanBeginX = std::max(spanBeginX, minX);
 
