@@ -48,3 +48,40 @@ void setChunkBlock(
         getBlockIndex(x, y, z)
     ] = block;
 }
+
+uint8_t getChunkVisibleFaces(
+    const Chunk& chunk,
+    int x,
+    int y,
+    int z)
+{
+    if (x < 0 || x >= CHUNK_X ||
+        y < 0 || y >= CHUNK_Y ||
+        z < 0 || z >= CHUNK_Z) {
+
+        return 0;
+    }
+
+    return chunk.visibleFaces[
+        getBlockIndex(x, y, z)
+    ];
+}
+
+void setChunkVisibleFaces(
+    Chunk& chunk,
+    int x,
+    int y,
+    int z,
+    uint8_t faces)
+{
+    if (x < 0 || x >= CHUNK_X ||
+        y < 0 || y >= CHUNK_Y ||
+        z < 0 || z >= CHUNK_Z) {
+
+        return;
+    }
+
+    chunk.visibleFaces[
+        getBlockIndex(x, y, z)
+    ] = faces;
+}
