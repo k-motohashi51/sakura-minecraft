@@ -257,17 +257,21 @@ void drawTriangleDepth(
             float leftX  = std::min(longX, shortX);
             float rightX = std::max(longX, shortX);
 
-            // pixel中心 x + 0.5 が
-            // [leftX, rightX] に入るXだけを走査する
-            int spanMinX = static_cast<int>(std::ceil(leftX - 0.5f - SCANLINE_EPSILON));
-            int spanMaxX = static_cast<int>(std::floor(rightX - 0.5f + SCANLINE_EPSILON));
+            // pixel center x + 0.5 に対して
+            // left <= center < right
+            int spanBeginX =
+                static_cast<int>(std::ceil(leftX - 0.5f - SCANLINE_EPSILON));
 
-            spanMinX = std::max(spanMinX, minX);
-            spanMaxX = std::min(spanMaxX, maxX);
+            // exclusive end
+            int spanEndX = static_cast<int>(std::ceil(rightX - 0.5f));
 
-            if (spanMinX <= spanMaxX) {
+            spanBeginX = std::max(spanBeginX, minX);
 
-                float xOffset = static_cast<float>(spanMinX - minX);
+            spanEndX = std::min(spanEndX, maxX + 1);
+
+            if (spanBeginX < spanEndX) {
+
+                float xOffset = static_cast<float>(spanBeginX - minX);
 
                 float w0 = rowW0 + stepX0 * xOffset;
                 float w1 = rowW1 + stepX1 * xOffset;
@@ -275,7 +279,7 @@ void drawTriangleDepth(
 
                 float invZ = rowInvZ + stepInvZX * xOffset;
 
-                for (int x = spanMinX; x <= spanMaxX; ++x) {
+                for (int x = spanBeginX; x < spanEndX; ++x) {
 
                     ++stats.pixelsTested;
 
