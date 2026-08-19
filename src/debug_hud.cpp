@@ -52,9 +52,9 @@ void renderDebugHud(
         buffer,
         sizeof(buffer),
         "X:%.1f Y:%.1f Z:%.1f",
-        static_cast<double>(game.cameraX),
-        static_cast<double>(game.cameraY),
-        static_cast<double>(game.cameraZ)
+        static_cast<double>(game.player.x),
+        static_cast<double>(game.player.y),
+        static_cast<double>(game.player.z)
     );
 
     drawText(

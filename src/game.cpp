@@ -34,12 +34,12 @@ void gameRender(
 
     Camera3D camera{
         {
-            game.cameraX,
-            game.cameraY,
-            game.cameraZ
+            game.player.x,
+            game.player.y,
+            game.player.z
         },
-        game.yaw,
-        game.pitch
+        game.player.yaw,
+        game.player.pitch
     };
 
     renderVoxelWorld(

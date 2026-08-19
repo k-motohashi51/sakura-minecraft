@@ -83,16 +83,16 @@ void updatePlayer(
     constexpr float CREATIVE_VERTICAL_SPEED = 4.0f;
 
     // 視点
-    game.yaw    += input.lookX * LOOK_SPEED * deltaTime;
+    game.player.yaw    += input.lookX * LOOK_SPEED * deltaTime;
 
-    game.pitch  -= input.lookY * LOOK_SPEED * deltaTime;
-    game.pitch = std::clamp(game.pitch, -MAX_PITCH, MAX_PITCH);
+    game.player.pitch  -= input.lookY * LOOK_SPEED * deltaTime;
+    game.player.pitch = std::clamp(game.player.pitch, -MAX_PITCH, MAX_PITCH);
 
     // 移動方向
-    float forwardX  =  std::sin(game.yaw);
-    float forwardZ  =  std::cos(game.yaw);
-    float rightX    =  std::cos(game.yaw);
-    float rightZ    = -std::sin(game.yaw);
+    float forwardX  =  std::sin(game.player.yaw);
+    float forwardZ  =  std::cos(game.player.yaw);
+    float rightX    =  std::cos(game.player.yaw);
+    float rightZ    = -std::sin(game.player.yaw);
 
     float moveX =
         (forwardX * input.moveY + rightX   * input.moveX) *
@@ -105,14 +105,14 @@ void updatePlayer(
         deltaTime;
 
     // A押下
-    bool jumpPressed = input.jump && !game.jumpHeld;
+    bool jumpPressed = input.jump && !game.player.jumpHeld;
 
-    game.jumpHeld = input.jump;
+    game.player.jumpHeld = input.jump;
 
     // View押下
-    bool modeTogglePressed = input.toggleMode && !game.modeToggleHeld;
+    bool modeTogglePressed = input.toggleMode && !game.player.modeToggleHeld;
 
-    game.modeToggleHeld = input.toggleMode;
+    game.player.modeToggleHeld = input.toggleMode;
 
     // モード切替
     if (modeTogglePressed) {
@@ -121,21 +121,21 @@ void updatePlayer(
             
             game.mode = GameMode::Creative;
 
-            game.velocityY = 0.0f;
-            game.onGround = false;
+            game.player.velocityY = 0.0f;
+            game.player.onGround = false;
 
         } else {
 
             if (!playerCollidesWithWorld(
                     game.world,
-                    game.cameraX,
-                    game.cameraY,
-                    game.cameraZ)) {
+                    game.player.x,
+                    game.player.y,
+                    game.player.z)) {
 
                 game.mode = GameMode::Survival;
 
-                game.velocityY = 0.0f;
-                game.onGround = false;
+                game.player.velocityY = 0.0f;
+                game.player.onGround = false;
             }
         }
     }
@@ -143,19 +143,19 @@ void updatePlayer(
     // Creative
     if (game.mode == GameMode::Creative) {
 
-        game.cameraX += moveX;
-        game.cameraZ += moveZ;
+        game.player.x += moveX;
+        game.player.z += moveZ;
 
         if (input.jump) {
-            game.cameraY += CREATIVE_VERTICAL_SPEED * deltaTime;
+            game.player.y += CREATIVE_VERTICAL_SPEED * deltaTime;
         }
 
         if (input.descend) {
-            game.cameraY -= CREATIVE_VERTICAL_SPEED * deltaTime;
+            game.player.y -= CREATIVE_VERTICAL_SPEED * deltaTime;
         }
 
-        game.velocityY = 0.0f;
-        game.onGround = false;
+        game.player.velocityY = 0.0f;
+        game.player.onGround = false;
 
         return;
     }
@@ -164,60 +164,60 @@ void updatePlayer(
 
     // X
     float newX =
-        game.cameraX + moveX;
+        game.player.x + moveX;
 
     if (!playerCollidesWithWorld(
             game.world,
             newX,
-            game.cameraY,
-            game.cameraZ)) {
+            game.player.y,
+            game.player.z)) {
 
-        game.cameraX = newX;
+        game.player.x = newX;
     }
 
     // Z
     float newZ =
-        game.cameraZ + moveZ;
+        game.player.z + moveZ;
 
     if (!playerCollidesWithWorld(
             game.world,
-            game.cameraX,
-            game.cameraY,
+            game.player.x,
+            game.player.y,
             newZ)) {
 
-        game.cameraZ = newZ;
+        game.player.z = newZ;
     }
 
     // ジャンプ
-    if (jumpPressed && game.onGround) {
+    if (jumpPressed && game.player.onGround) {
 
-        game.velocityY = JUMP_SPEED;
-        game.onGround = false;
+        game.player.velocityY = JUMP_SPEED;
+        game.player.onGround = false;
 
     }
 
     // 重力
-    game.velocityY -= GRAVITY * deltaTime;
+    game.player.velocityY -= GRAVITY * deltaTime;
 
-    game.velocityY = std::max(game.velocityY, -MAX_FALL_SPEED);
+    game.player.velocityY = std::max(game.player.velocityY, -MAX_FALL_SPEED);
 
-    float newY = game.cameraY + game.velocityY * deltaTime;
+    float newY = game.player.y + game.player.velocityY * deltaTime;
 
     if (!playerCollidesWithWorld(
             game.world,
-            game.cameraX,
+            game.player.x,
             newY,
-            game.cameraZ)) {
+            game.player.z)) {
 
-        game.cameraY = newY;
-        game.onGround = false;
+        game.player.y = newY;
+        game.player.onGround = false;
 
     } else {
 
-        if (game.velocityY < 0.0f) {
-            game.onGround = true;
+        if (game.player.velocityY < 0.0f) {
+            game.player.onGround = true;
         }
 
-        game.velocityY = 0.0f;
+        game.player.velocityY = 0.0f;
     }
 }

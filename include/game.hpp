@@ -6,6 +6,7 @@
 #include "config.hpp"
 #include "input.hpp"
 #include "world.hpp"
+#include "player.hpp"
 
 enum class GameMode : uint8_t
 {
@@ -34,22 +35,12 @@ struct GameState
 
     GameMode mode = GameMode::Survival;
 
-    float cameraX = 4.0f;
-    float cameraY = 5.0f;
-    float cameraZ = 4.0f;
-
-    float velocityY = 0.0f;
-    bool onGround = false;
-
-    float yaw   = 0.0f;
-    float pitch = 0.0f;
+    PlayerState player{};
 
     BlockTarget target{};
 
     bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
     bool placeHeld = false;
-    bool jumpHeld = false;
-    bool modeToggleHeld = false;
 
     float fpsTime = 0.0f;
     int fpsFrames = 0;

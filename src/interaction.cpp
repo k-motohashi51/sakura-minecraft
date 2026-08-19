@@ -11,11 +11,11 @@ static BlockTarget raycastBlock(
     constexpr float MAX_DISTANCE = 6.0f;
     constexpr float STEP = 0.05f;
 
-    float cosPitch = std::cos(game.pitch);
+    float cosPitch = std::cos(game.player.pitch);
 
-    float dirX =  std::sin(game.yaw) * cosPitch;
-    float dirY = -std::sin(game.pitch);
-    float dirZ =  std::cos(game.yaw) * cosPitch;
+    float dirX =  std::sin(game.player.yaw) * cosPitch;
+    float dirY = -std::sin(game.player.pitch);
+    float dirZ =  std::cos(game.player.yaw) * cosPitch;
 
     int previousX = 0;
     int previousY = 0;
@@ -27,9 +27,9 @@ static BlockTarget raycastBlock(
          distance <= MAX_DISTANCE;
          distance += STEP) {
 
-        float px = game.cameraX + dirX * distance;
-        float py = game.cameraY + dirY * distance;
-        float pz = game.cameraZ + dirZ * distance;
+        float px = game.player.x + dirX * distance;
+        float py = game.player.y + dirY * distance;
+        float pz = game.player.z + dirZ * distance;
 
         int blockX = static_cast<int>(std::floor(px + 0.5f));
         int blockY = static_cast<int>(std::floor(py + 0.5f));
@@ -131,9 +131,9 @@ void updateBlockInteraction(
         if (game.mode == GameMode::Survival &&
             playerCollidesWithWorld(
                 game.world,
-                game.cameraX,
-                game.cameraY,
-                game.cameraZ)) {
+                game.player.x,
+                game.player.y,
+                game.player.z)) {
 
             setBlock(
                 game.world,
