@@ -7,6 +7,15 @@
 #include "input.hpp"
 #include "world.hpp"
 
+struct BlockTarget
+{
+    bool valid = false;
+
+    int x = 0;
+    int y = 0;
+    int z = 0;
+};
+
 struct GameState
 {
     World world{};
@@ -17,6 +26,10 @@ struct GameState
 
     float yaw   = 0.0f;
     float pitch = 0.0f;
+
+    BlockTarget target{};
+
+    bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
 };
 
 void gameInit(GameState& game);
