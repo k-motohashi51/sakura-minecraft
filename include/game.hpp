@@ -5,11 +5,14 @@
 #include <cstdint>
 #include "config.hpp"
 #include "input.hpp"
+#include "world.hpp"
 
 struct GameState
 {
-    float cameraX = 0.0f;
-    float cameraY = 0.0f;
+    World world{};
+
+    float cameraX = 4.0f;
+    float cameraY = 5.0f;
     float cameraZ = -4.0f;
 
     float yaw   = 0.0f;

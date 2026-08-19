@@ -9,15 +9,15 @@
 
 static const Vec3 cubeVertices[8] =
 {
-    {-1, -1, -1},
-    { 1, -1, -1},
-    { 1,  1, -1},
-    {-1,  1, -1},
+    {-0.5f, -0.5f, -0.5f},
+    { 0.5f, -0.5f, -0.5f},
+    { 0.5f,  0.5f, -0.5f},
+    {-0.5f,  0.5f, -0.5f},
 
-    {-1, -1,  1},
-    { 1, -1,  1},
-    { 1,  1,  1},
-    {-1,  1,  1}
+    {-0.5f, -0.5f,  0.5f},
+    { 0.5f, -0.5f,  0.5f},
+    { 0.5f,  0.5f,  0.5f},
+    {-0.5f,  0.5f,  0.5f}
 };
 
 static const int cubeEdges[12][2] =
@@ -27,14 +27,6 @@ static const int cubeEdges[12][2] =
     {0,4}, {1,5}, {2,6}, {3,7}
 };
 
-static const Vec3 cubePositions[] =
-{
-    { 0.0f,  0.0f,  0.0f},
-    { 3.0f,  0.0f,  2.0f},
-    {-3.0f,  0.0f,  3.0f},
-    { 2.0f,  0.0f,  6.0f},
-    {-2.0f,  1.0f,  8.0f},
-};
 
 // 透視投影
 static bool project(
@@ -89,7 +81,7 @@ static Vec3 rotateX(
 
 void gameInit(GameState& game)
 {
-    // keine
+    generateWorld(game.world);
 }
 
 void gameUpdate(
@@ -155,57 +147,62 @@ void gameRender(
         0x202020
     );
 
-    for (const Vec3& cubePosition : cubePositions) {
+    for (int y = 0; y < WORLD_Y; ++y) {
+        for (int z = 0; z < WORLD_Z; ++z) {
+            for (int x = 0; x < WORLD_X; ++x) {
 
-        Vec2 projected[8];
-        bool visible[8];
+                BlockType block =
+                    getBlock(game.world, x, y, z);
 
-        // 8頂点を画面へ投影
-        for (int i = 0; i < 8; ++i) {
-            Vec3 p = cubeVertices[i];
+                if (block == BlockType::Air) {
+                    continue;
+                }
 
-            // 立方体をワールド上の位置へ移動
-            p.x += cubePosition.x;
-            p.y += cubePosition.y;
-            p.z += cubePosition.z;
+                Vec3 cubePosition{
+                    static_cast<float>(x),
+                    static_cast<float>(y),
+                    static_cast<float>(z)
+                };
 
-            // ワールド座標 → カメラ相対座標
-            p.x -= game.cameraX;
-            p.y -= game.cameraY;
-            p.z -= game.cameraZ;
+                Vec2 projected[8];
+                bool visible[8];
 
-            // カメラ回転
-            p = rotateY(p, -game.yaw);
-            p = rotateX(p, -game.pitch);
+                for (int i = 0; i < 8; ++i) {
+                    Vec3 p = cubeVertices[i];
 
-            visible[i] =
-                project(
-                    p,
-                    projected[i]
-                );
-        }
+                    p.x += cubePosition.x;
+                    p.y += cubePosition.y;
+                    p.z += cubePosition.z;
 
-        // 12本の辺を描画
-        for (const auto& edge : cubeEdges) {
+                    p.x -= game.cameraX;
+                    p.y -= game.cameraY;
+                    p.z -= game.cameraZ;
 
-            int a = edge[0];
-            int b = edge[1];
+                    p = rotateY(p, -game.yaw);
+                    p = rotateX(p, -game.pitch);
 
-            if (!visible[a] || !visible[b]) {
-                continue;
+                    visible[i] =
+                        project(p, projected[i]);
+                }
+
+                for (const auto& edge : cubeEdges) {
+                    int a = edge[0];
+                    int b = edge[1];
+
+                    if (!visible[a] || !visible[b]) {
+                        continue;
+                    }
+
+                    drawLine(
+                        framebuffer,
+                        static_cast<int>(projected[a].x),
+                        static_cast<int>(projected[a].y),
+                        static_cast<int>(projected[b].x),
+                        static_cast<int>(projected[b].y),
+                        0xFFFFFF
+                    );
+                }
             }
-
-            drawLine(
-                framebuffer,
-
-                static_cast<int>(projected[a].x),
-                static_cast<int>(projected[a].y),
-
-                static_cast<int>(projected[b].x),
-                static_cast<int>(projected[b].y),
-
-                0xFFFFFF
-            );
         }
     }
 }
