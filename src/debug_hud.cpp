@@ -80,4 +80,21 @@ void renderDebugHud(
         buffer,
         0xFFFFFF
     );
+
+    // render distance表示
+    std::snprintf(
+        buffer,
+        sizeof(buffer),
+        "RD:%d",
+        game.renderSettings.renderDistanceChunks
+    );
+
+    drawText(
+        framebuffer,
+        2,
+        26,
+        buffer,
+        0xFFFFFF
+    );
+    
 }

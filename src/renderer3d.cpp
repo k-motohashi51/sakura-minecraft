@@ -6,7 +6,6 @@
 #include "graphics.hpp"
 #include "renderer3d.hpp"
 
-static constexpr int RENDER_DISTANCE_CHUNKS = 1;
 
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
@@ -285,6 +284,7 @@ static void drawTriangleDepth(
 void renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
+    const RenderSettings& settings,
     uint32_t* framebuffer)
 {
     clearDepthBuffer();
@@ -310,25 +310,25 @@ void renderVoxelWorld(
     int minChunkX =
         std::max(
             0,
-            cameraChunkX - RENDER_DISTANCE_CHUNKS
-        );
+            cameraChunkX - settings.renderDistanceChunks        
+    );
 
     int maxChunkX =
         std::min(
             WORLD_CHUNKS_X - 1,
-            cameraChunkX + RENDER_DISTANCE_CHUNKS
+            cameraChunkX + settings.renderDistanceChunks
         );
 
     int minChunkZ =
         std::max(
             0,
-            cameraChunkZ - RENDER_DISTANCE_CHUNKS
+            cameraChunkZ - settings.renderDistanceChunks
         );
 
     int maxChunkZ =
         std::min(
             WORLD_CHUNKS_Z - 1,
-            cameraChunkZ + RENDER_DISTANCE_CHUNKS
+            cameraChunkZ + settings.renderDistanceChunks
         );
 
     for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {

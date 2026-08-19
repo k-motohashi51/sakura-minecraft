@@ -104,5 +104,17 @@ GamepadState readGamepad(SDL_Gamepad* pad)
     s.breakBlock =
         s.rightTrigger > 0.5f;
 
+    s.renderDistanceDown =
+        SDL_GetGamepadButton(
+            pad,
+            SDL_GAMEPAD_BUTTON_LEFT_SHOULDER
+        );
+
+    s.renderDistanceUp =
+        SDL_GetGamepadButton(
+            pad,
+            SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER
+        );
+
     return s;
 }

@@ -9,6 +9,7 @@
 #include "player.hpp"
 #include "interaction.hpp"
 #include "debug_hud.hpp"
+#include "render_settings.hpp"
 
 enum class GameMode : uint8_t
 {
@@ -25,6 +26,8 @@ struct GameState
     PlayerState player{};
     InteractionState interaction{};
     DebugStats debug{};
+
+    RenderSettings renderSettings{};
 };
 
 void gameInit(GameState& game);

@@ -4,6 +4,7 @@
 
 #include "math3d.hpp"
 #include "world.hpp"
+#include "render_settings.hpp"
 
 struct Camera3D
 {
@@ -16,5 +17,6 @@ struct Camera3D
 void renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
+    const RenderSettings& settings,
     uint32_t* framebuffer
 );

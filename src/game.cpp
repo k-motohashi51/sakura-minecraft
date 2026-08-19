@@ -18,9 +18,26 @@ void gameUpdate(
     const GamepadState& input,
     float deltaTime)
 {
-    updatePlayer(game, input, deltaTime);
-    updateBlockInteraction(game, input);
-    updateDebugStats(game, deltaTime);
+    updatePlayer(
+        game,
+        input,
+        deltaTime
+    );
+
+    updateBlockInteraction(
+        game,
+        input
+    );
+
+    updateRenderSettings(
+        game.renderSettings,
+        input
+    );
+
+    updateDebugStats(
+        game,
+        deltaTime
+    );
 }
 
 void gameRender(
@@ -45,6 +62,7 @@ void gameRender(
     renderVoxelWorld(
         game.world,
         camera,
+        game.renderSettings,
         framebuffer
     );
 

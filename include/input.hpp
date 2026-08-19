@@ -19,4 +19,7 @@ struct GamepadState
 
     bool placeBlock = false;
     bool breakBlock = false;
+
+    bool renderDistanceDown = false;
+    bool renderDistanceUp = false;
 };
