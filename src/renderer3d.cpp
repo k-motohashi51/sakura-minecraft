@@ -32,20 +32,28 @@ struct CubeFace
 {
     int vertices[4];
 
-    // この面の外側にある隣接ブロックの方向
-    int neighborX;
+    int neighborX; // この面の外側にある隣接ブロックの方向
     int neighborY;
     int neighborZ;
+
+    uint8_t light;
 };
+
+// 255 = 元の色そのまま
+// 220 = 少し暗い
+// 190 = さらに暗い
+// 140 = かなり暗い
 
 static const CubeFace cubeFaces[6] =
 {
-    {{0, 3, 2, 1},  0,  0, -1}, // -Z
-    {{4, 5, 6, 7},  0,  0,  1}, // +Z
-    {{0, 4, 7, 3}, -1,  0,  0}, // -X
-    {{1, 2, 6, 5},  1,  0,  0}, // +X
-    {{0, 1, 5, 4},  0, -1,  0}, // -Y
-    {{3, 7, 6, 2},  0,  1,  0}  // +Y
+    {{0, 3, 2, 1},  0,  0, -1, 210}, // -Z
+    {{4, 5, 6, 7},  0,  0,  1, 170}, // +Z
+
+    {{0, 4, 7, 3}, -1,  0,  0, 220}, // -X
+    {{1, 2, 6, 5},  1,  0,  0, 190}, // +X
+
+    {{0, 1, 5, 4},  0, -1,  0, 140}, // bottom
+    {{3, 7, 6, 2},  0,  1,  0, 255}  // top
 };
 
 struct ProjectedVertex
@@ -77,6 +85,25 @@ static bool isBackFace(
         (b.y - a.y) * (c.x - a.x);
 
     return cross <= 0.0f;
+}
+
+// 色を暗くする
+static uint32_t shadeColor(
+    uint32_t color,
+    uint8_t light)
+{
+    uint32_t r = (color >> 16) & 0xFF;
+    uint32_t g = (color >> 8)  & 0xFF;
+    uint32_t b =  color        & 0xFF;
+
+    r = (r * light) / 255;
+    g = (g * light) / 255;
+    b = (b * light) / 255;
+
+    return
+        (r << 16) |
+        (g << 8)  |
+        b;
 }
 
 // 透視投影
@@ -343,6 +370,11 @@ void renderVoxelWorld(
                         color = 0xFFFFFF;
                         break;
                     }
+
+                    color = shadeColor(
+                        color,
+                        face.light
+                    );
 
                     // 四角形を2枚の三角形として塗る
                     drawTriangleDepth(
