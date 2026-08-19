@@ -18,6 +18,7 @@ add_library(sakura_core
     src/renderer3d.cpp
     src/debug_hud.cpp
     src/render_settings.cpp
+    src/rasterizer.cpp
 )
 
 target_include_directories(sakura_core PUBLIC
