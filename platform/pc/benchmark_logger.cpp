@@ -211,7 +211,7 @@ bool writeBenchmarkCsv(
         << "z,"
         << "fps,"
         << "update_ms,"
-        << "render_ms"
+        << "render_ms,"
         << "chunks_rendered,"
         << "blocks_tested,"
         << "solid_blocks,"
