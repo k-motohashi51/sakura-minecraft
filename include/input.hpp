@@ -12,7 +12,11 @@ struct GamepadState
     float rightTrigger = 0.0f;
 
     bool jump = false;
+    bool descend = false;
+
     bool inventory = false;
+    bool toggleMode = false;
+
     bool placeBlock = false;
     bool breakBlock = false;
 };

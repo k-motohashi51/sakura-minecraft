@@ -35,7 +35,7 @@ struct GameState
     GameMode mode = GameMode::Survival;
 
     float cameraX = 4.0f;
-    float cameraY = 8.0f;
+    float cameraY = 5.0f;
     float cameraZ = 4.0f;
 
     float velocityY = 0.0f;
@@ -49,6 +49,7 @@ struct GameState
     bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
     bool placeHeld = false;
     bool jumpHeld = false;
+    bool modeToggleHeld = false;
 };
 
 void gameInit(GameState& game);

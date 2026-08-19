@@ -83,9 +83,19 @@ GamepadState readGamepad(SDL_Gamepad* pad)
         SDL_GAMEPAD_BUTTON_SOUTH
     );
 
+    s.descend = SDL_GetGamepadButton(
+        pad,
+        SDL_GAMEPAD_BUTTON_EAST
+    );
+
     s.inventory = SDL_GetGamepadButton(
         pad,
         SDL_GAMEPAD_BUTTON_NORTH
+    );
+
+    s.toggleMode = SDL_GetGamepadButton(
+        pad,
+        SDL_GAMEPAD_BUTTON_BACK
     );
 
     s.placeBlock =

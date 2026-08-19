@@ -241,6 +241,8 @@ void gameUpdate(
     constexpr float MAX_FALL_SPEED = 20.0f;
     constexpr float JUMP_SPEED = 7.0f;
 
+    constexpr float CREATIVE_VERTICAL_SPEED = 4.0f;
+
     // 視点
     game.yaw +=
         input.lookX *
@@ -289,8 +291,37 @@ void gameUpdate(
         deltaTime;
 
     bool jumpPressed = input.jump && !game.jumpHeld;
-
     game.jumpHeld = input.jump;
+
+    bool modeTogglePressed = input.toggleMode && !game.modeToggleHeld;
+    game.modeToggleHeld = input.toggleMode;
+
+    if (modeTogglePressed) {
+
+        if (game.mode == GameMode::Survival) {
+
+            game.mode = GameMode::Creative;
+
+            game.velocityY = 0.0f;
+            game.onGround = false;
+
+        } else {
+
+            // ブロック内部にいる場合は
+            // Survivalへ戻さない
+            if (!playerCollidesWithWorld(
+                    game.world,
+                    game.cameraX,
+                    game.cameraY,
+                    game.cameraZ)) {
+
+                game.mode = GameMode::Survival;
+
+                game.velocityY = 0.0f;
+                game.onGround = false;
+            }
+        }
+    }
 
     // モード別移動
     if (game.mode == GameMode::Creative) {
@@ -298,6 +329,20 @@ void gameUpdate(
         // Creativeでは衝突・重力なし
         game.cameraX += moveX;
         game.cameraZ += moveZ;
+
+        // A: 上昇
+        if (input.jump) {
+            game.cameraY +=
+                CREATIVE_VERTICAL_SPEED *
+                deltaTime;
+        }
+
+        // B: 下降
+        if (input.descend) {
+            game.cameraY -=
+                CREATIVE_VERTICAL_SPEED *
+                deltaTime;
+        }
 
         game.velocityY = 0.0f;
         game.onGround = false;
