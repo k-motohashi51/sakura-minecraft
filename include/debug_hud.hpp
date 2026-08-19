@@ -4,6 +4,13 @@
 
 #include <cstdint>
 
+struct DebugStats
+{
+    float fpsTime = 0.0f;
+    int fpsFrames = 0;
+    int fps = 0;
+};
+
 struct GameState;
 
 void updateDebugStats(

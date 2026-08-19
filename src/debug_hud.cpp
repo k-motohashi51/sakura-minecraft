@@ -10,20 +10,20 @@ void updateDebugStats(
     float deltaTime)
 {
     // fps表示用
-    game.fpsTime += deltaTime;
-    ++game.fpsFrames;
+    game.debug.fpsTime += deltaTime;
+    ++game.debug.fpsFrames;
 
-    if (game.fpsTime >= 0.5f) {
+    if (game.debug.fpsTime >= 0.5f) {
 
-        game.fps =
+        game.debug.fps =
             static_cast<int>(
-                game.fpsFrames /
-                game.fpsTime +
+                game.debug.fpsFrames /
+                game.debug.fpsTime +
                 0.5f
             );
 
-        game.fpsTime = 0.0f;
-        game.fpsFrames = 0;
+        game.debug.fpsTime = 0.0f;
+        game.debug.fpsFrames = 0;
     }
 }
 
@@ -70,7 +70,7 @@ void renderDebugHud(
         buffer,
         sizeof(buffer),
         "FPS:%d",
-        game.fps
+        game.debug.fps
     );
 
     drawText(

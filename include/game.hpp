@@ -8,6 +8,7 @@
 #include "world.hpp"
 #include "player.hpp"
 #include "interaction.hpp"
+#include "debug_hud.hpp"
 
 enum class GameMode : uint8_t
 {
@@ -23,10 +24,7 @@ struct GameState
 
     PlayerState player{};
     InteractionState interaction{};
-
-    float fpsTime = 0.0f;
-    int fpsFrames = 0;
-    int fps = 0;
+    DebugStats debug{};
 };
 
 void gameInit(GameState& game);
