@@ -25,6 +25,11 @@ struct RenderStats
     int facesRendered = 0;      // projection + back-face cullingを通過した面数
 
     int trianglesRendered = 0;  // 実際にdrawTriangleDepth()した三角形数
+
+    // ラスタライザ統計
+    int pixelsTested = 0;       // 三角形の外接矩形内で調べたpixel数
+    int pixelsInside = 0;       // 三角形内部だったpixel数
+    int pixelsDepthPassed = 0;  // Z-testを通過したpixel数
 };
 
 RenderStats renderVoxelWorld(

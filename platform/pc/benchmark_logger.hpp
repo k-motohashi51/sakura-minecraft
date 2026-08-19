@@ -35,6 +35,10 @@ struct BenchmarkSample
     double facesRendered = 0.0;
 
     double trianglesRendered = 0.0;
+
+    double pixelsTested = 0.0;
+    double pixelsInside = 0.0;
+    double pixelsDepthPassed = 0.0;
 };
 
 struct BenchmarkLogger
@@ -59,6 +63,10 @@ struct BenchmarkLogger
     long long facesRenderedTotal = 0;
 
     long long trianglesRenderedTotal = 0;
+
+    long long pixelsTestedTotal = 0;
+    long long pixelsInsideTotal = 0;
+    long long pixelsDepthPassedTotal = 0;
 
     std::vector<BenchmarkSample> samples{};
 };

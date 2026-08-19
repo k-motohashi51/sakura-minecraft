@@ -23,6 +23,10 @@ static void resetSample(
     logger.facesRenderedTotal = 0;
 
     logger.trianglesRenderedTotal = 0;
+
+    logger.pixelsTestedTotal = 0;
+    logger.pixelsInsideTotal = 0;
+    logger.pixelsDepthPassedTotal = 0;
 }
 
 void recordBenchmarkFrame(
@@ -90,6 +94,15 @@ void recordBenchmarkFrame(
 
     logger.trianglesRenderedTotal +=
         renderStats.trianglesRendered;
+
+    logger.pixelsTestedTotal +=
+        renderStats.pixelsTested;
+
+    logger.pixelsInsideTotal +=
+        renderStats.pixelsInside;
+
+    logger.pixelsDepthPassedTotal +=
+        renderStats.pixelsDepthPassed;
 
     ++logger.frameCount;
 
@@ -178,6 +191,17 @@ void recordBenchmarkFrame(
         logger.trianglesRenderedTotal /
         frameCount;
 
+    sample.pixelsTested =
+        logger.pixelsTestedTotal /
+        frameCount;
+
+    sample.pixelsInside =
+        logger.pixelsInsideTotal /
+        frameCount;
+
+    sample.pixelsDepthPassed =
+        logger.pixelsDepthPassedTotal /
+        frameCount;
 
     // ---- Benchmark state ----
 
@@ -218,7 +242,10 @@ bool writeBenchmarkCsv(
         << "faces_tested,"
         << "exposed_faces,"
         << "faces_rendered,"
-        << "triangles_rendered\n";
+        << "triangles_rendered,"
+        << "pixels_tested,"
+        << "pixels_inside,"
+        << "pixels_depth_passed\n";
 
     file
         << std::fixed
@@ -254,7 +281,10 @@ bool writeBenchmarkCsv(
             << sample.facesTested << ","
             << sample.exposedFaces << ","
             << sample.facesRendered << ","
-            << sample.trianglesRendered
+            << sample.trianglesRendered << ","
+            << sample.pixelsTested << ","
+            << sample.pixelsInside << ","
+            << sample.pixelsDepthPassed
             << "\n";
     }
 

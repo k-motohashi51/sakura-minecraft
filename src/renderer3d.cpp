@@ -154,7 +154,8 @@ static void drawTriangleDepth(
     const ProjectedVertex& v0,
     const ProjectedVertex& v1,
     const ProjectedVertex& v2,
-    uint32_t color)
+    uint32_t color,
+    RenderStats& stats)
 {
     int minX = static_cast<int>(
         std::floor(std::min({v0.x, v1.x, v2.x}))
@@ -193,6 +194,9 @@ static void drawTriangleDepth(
     for (int y = minY; y <= maxY; ++y) {
         for (int x = minX; x <= maxX; ++x) {
 
+            // 外接矩形内で調べたpixel
+            ++stats.pixelsTested;
+
             float px = static_cast<float>(x) + 0.5f;
             float py = static_cast<float>(y) + 0.5f;
 
@@ -225,6 +229,9 @@ static void drawTriangleDepth(
             if (!inside) {
                 continue;
             }
+
+             // 三角形内部
+            ++stats.pixelsInside;
 
             // barycentric座標
             float b0 = w0 * invArea;
@@ -262,6 +269,9 @@ static void drawTriangleDepth(
             if (newDepth <= depthBuffer[index]) {
                 continue;
             }
+
+            // Z-testを通過
+            ++stats.pixelsDepthPassed;
 
             depthBuffer[index] = newDepth;
             framebuffer[index] = color;
@@ -476,7 +486,8 @@ RenderStats renderVoxelWorld(
                                 projected[0],
                                 projected[1],
                                 projected[2],
-                                color
+                                color,
+                                stats
                             );
 
                             ++stats.trianglesRendered;
@@ -486,7 +497,8 @@ RenderStats renderVoxelWorld(
                                 projected[0],
                                 projected[2],
                                 projected[3],
-                                color
+                                color,
+                                stats
                             );
 
                             ++stats.trianglesRendered;
