@@ -30,13 +30,22 @@ void recordBenchmarkFrame(
     int renderDistance =
         game.renderSettings.renderDistanceChunks;
 
-    // RD変更直後は、それ以前の設定の計測値と
-    // 混ざらないようにサンプルをリセット
-    if (renderDistance !=
-        logger.lastRenderDistance) {
+    bool benchmarkMode =
+        game.debug.benchmarkMode;
+
+    bool benchmarkConditionChanged =
+        renderDistance !=
+            logger.lastRenderDistance ||
+        benchmarkMode !=
+            logger.lastBenchmarkMode;
+
+    if (benchmarkConditionChanged) {
 
         logger.lastRenderDistance =
             renderDistance;
+
+        logger.lastBenchmarkMode =
+            benchmarkMode;
 
         resetSample(logger);
     }
@@ -103,7 +112,7 @@ void recordBenchmarkFrame(
         );
 
     sample.benchmarkMode =
-        game.debug.benchmarkMode;
+        benchmarkMode;
 
     logger.samples.push_back(sample);
 

@@ -37,6 +37,7 @@ struct BenchmarkLogger
     int frameCount = 0;
 
     int lastRenderDistance = -1;
+    bool lastBenchmarkMode = false;
 
     std::vector<BenchmarkSample> samples{};
 };
