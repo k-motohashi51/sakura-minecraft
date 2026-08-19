@@ -195,6 +195,17 @@ static void drawTriangleDepth(
     float stepX1 = v0.y - v2.y;
     float stepX2 = v1.y - v0.y;
 
+    // barycentric重みからinvZへ変換する係数
+    float invZFactor0 = v0.invZ * invArea;
+    float invZFactor1 = v1.invZ * invArea;
+    float invZFactor2 = v2.invZ * invArea;
+
+    // xを1pixel進めたときのinvZ増分
+    float stepInvZX =
+        stepX0 * invZFactor0 +
+        stepX1 * invZFactor1 +
+        stepX2 * invZFactor2;
+
     float startPx = static_cast<float>(minX) + 0.5f;
 
     for (int y = minY; y <= maxY; ++y) {
@@ -202,40 +213,32 @@ static void drawTriangleDepth(
         float py = static_cast<float>(y) + 0.5f;
 
         // この走査行の先頭pixelだけ普通に計算
-        float w0 =
-            edgeFunction(
-                v1.x, v1.y,
-                v2.x, v2.y,
-                startPx, py
-            );
+        float w0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, startPx, py);
+        float w1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, py);
+        float w2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, py);
 
-        float w1 =
-            edgeFunction(
-                v2.x, v2.y,
-                v0.x, v0.y,
-                startPx, py
-            );
-
-        float w2 =
-            edgeFunction(
-                v0.x, v0.y,
-                v1.x, v1.y,
-                startPx, py
-            );
+        // この走査行の先頭pixelのinvZ
+        float invZ =
+            w0 * invZFactor0 +
+            w1 * invZFactor1 +
+            w2 * invZFactor2;
 
         for (int x = minX; x <= maxX; ++x) {
 
             ++stats.pixelsTested;
 
-            // 現在pixel用の値を保存
             float currentW0 = w0;
             float currentW1 = w1;
             float currentW2 = w2;
 
-            // 次pixelのedge値を先に作る
+            float currentInvZ = invZ;
+
+            // 次pixel用の値を先に作る
             w0 += stepX0;
             w1 += stepX1;
             w2 += stepX2;
+
+            invZ += stepInvZX;
 
             bool inside =
                 (currentW0 >= 0.0f &&
@@ -251,21 +254,10 @@ static void drawTriangleDepth(
 
             ++stats.pixelsInside;
 
-            float b0 = currentW0 * invArea;
-            float b1 = currentW1 * invArea;
-            float b2 = currentW2 * invArea;
-
-            // 1/z を線形補間
-            float invZ =
-                b0 * v0.invZ +
-                b1 * v1.invZ +
-                b2 * v2.invZ;
-
             // uint16_tの深度値へ変換
             constexpr float DEPTH_SCALE = 6553.5f;
 
-            float scaledDepth =
-                invZ * DEPTH_SCALE;
+            float scaledDepth = currentInvZ * DEPTH_SCALE;
 
             scaledDepth =
                 std::clamp(
