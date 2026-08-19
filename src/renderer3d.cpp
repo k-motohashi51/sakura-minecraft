@@ -357,6 +357,12 @@ RenderStats renderVoxelWorld(
             int baseX = chunkX * CHUNK_X;
             int baseZ = chunkZ * CHUNK_Z;
 
+            const Chunk& chunk =
+                world.chunks[
+                    chunkX +
+                    chunkZ * WORLD_CHUNKS_X
+                ];
+
             for (int y = 0; y < WORLD_Y; ++y) {
                 for (int localZ = 0; localZ < CHUNK_Z; ++localZ) {
                     for (int localX = 0; localX < CHUNK_X; ++localX) {
@@ -367,8 +373,10 @@ RenderStats renderVoxelWorld(
                         
                         ++stats.blocksTested;
 
+                        // BlockType block =
+                        //     getBlock(world, x, y, z);
                         BlockType block =
-                            getBlock(world, x, y, z);
+                            getChunkBlock(chunk, localX, y, localZ);
 
                         if (block == BlockType::Air) {
                             continue;
