@@ -75,48 +75,48 @@ void updateBlockInteraction(
     const GamepadState& input)
 {
     // ブロック選択
-    game.target =
+    game.interaction.target =
         raycastBlock(game);
 
     // RT
     bool breakPressed =
         input.breakBlock &&
-        !game.breakHeld;
+        !game.interaction.breakHeld;
 
-    game.breakHeld =
+    game.interaction.breakHeld =
         input.breakBlock;
 
     // LT
     bool placePressed =
         input.placeBlock &&
-        !game.placeHeld;
+        !game.interaction.placeHeld;
 
-    game.placeHeld =
+    game.interaction.placeHeld =
         input.placeBlock;
 
     // 破壊
     if (breakPressed &&
-        game.target.valid) {
+        game.interaction.target.valid) {
 
         setBlock(
             game.world,
-            game.target.x,
-            game.target.y,
-            game.target.z,
+            game.interaction.target.x,
+            game.interaction.target.y,
+            game.interaction.target.z,
             BlockType::Air
         );
 
-        game.target =
+        game.interaction.target =
             raycastBlock(game);
     }
 
     // 設置、自分埋め込み対策
     if (placePressed &&
-        game.target.valid) {
+        game.interaction.target.valid) {
 
-        int placeX = game.target.placeX;
-        int placeY = game.target.placeY;
-        int placeZ = game.target.placeZ;
+        int placeX = game.interaction.target.placeX;
+        int placeY = game.interaction.target.placeY;
+        int placeZ = game.interaction.target.placeZ;
 
         setBlock(
             game.world,
@@ -144,7 +144,7 @@ void updateBlockInteraction(
             );
         }
 
-        game.target =
+        game.interaction.target =
             raycastBlock(game);
     }
 

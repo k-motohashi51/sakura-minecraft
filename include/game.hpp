@@ -7,26 +7,12 @@
 #include "input.hpp"
 #include "world.hpp"
 #include "player.hpp"
+#include "interaction.hpp"
 
 enum class GameMode : uint8_t
 {
     Survival,
     Creative
-};
-
-struct BlockTarget
-{
-    bool valid = false;
-
-    // 当たったブロック
-    int x = 0;
-    int y = 0;
-    int z = 0;
-
-    // その1つ手前のAir
-    int placeX = 0;
-    int placeY = 0;
-    int placeZ = 0;
 };
 
 struct GameState
@@ -36,11 +22,7 @@ struct GameState
     GameMode mode = GameMode::Survival;
 
     PlayerState player{};
-
-    BlockTarget target{};
-
-    bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
-    bool placeHeld = false;
+    InteractionState interaction{};
 
     float fpsTime = 0.0f;
     int fpsFrames = 0;

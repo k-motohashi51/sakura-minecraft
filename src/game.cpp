@@ -54,7 +54,7 @@ void gameRender(
     // ブロックを狙っていれば黄色
     // 何もなければ白
     uint32_t crosshairColor =
-        game.target.valid
+        game.interaction.target.valid
             ? 0xFFFF00
             : 0xFFFFFF;
 
