@@ -38,3 +38,19 @@ void drawTriangle(
     int x2, int y2,
     uint32_t color
 );
+
+void drawChar(
+    uint32_t* framebuffer,
+    int x,
+    int y,
+    char c,
+    uint32_t color
+);
+
+void drawText(
+    uint32_t* framebuffer,
+    int x,
+    int y,
+    const char* text,
+    uint32_t color
+);

@@ -50,6 +50,10 @@ struct GameState
     bool placeHeld = false;
     bool jumpHeld = false;
     bool modeToggleHeld = false;
+
+    float fpsTime = 0.0f;
+    int fpsFrames = 0;
+    int fps = 0;
 };
 
 void gameInit(GameState& game);
