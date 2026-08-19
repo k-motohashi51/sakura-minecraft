@@ -129,6 +129,7 @@ RenderStats renderVoxelWorld(
     uint32_t* framebuffer)
 {
     RenderStats stats{};
+    RasterStats rasterStats{};
 
     // カメラ回転は1フレーム中変化しないので
     // sin/cosをここで一度だけ計算する
@@ -323,8 +324,6 @@ RenderStats renderVoxelWorld(
                                 face.light
                             );
 
-                            RasterStats rasterStats{};
-
                             // 四角形を2枚の三角形として塗る
                             drawTriangleDepth(
                                 framebuffer,
@@ -347,10 +346,6 @@ RenderStats renderVoxelWorld(
                             );
 
                             ++stats.trianglesRendered;
-
-                            stats.pixelsTested = rasterStats.pixelsTested;
-                            stats.pixelsInside = rasterStats.pixelsInside;
-                            stats.pixelsDepthPassed = rasterStats.pixelsDepthPassed;
                         }
                     }
                 }
@@ -358,5 +353,9 @@ RenderStats renderVoxelWorld(
         }
     }
 
+    stats.pixelsTested = rasterStats.pixelsTested;
+    stats.pixelsInside = rasterStats.pixelsInside;
+    stats.pixelsDepthPassed = rasterStats.pixelsDepthPassed;
+    
     return stats;
 }
