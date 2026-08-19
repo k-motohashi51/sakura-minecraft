@@ -78,9 +78,6 @@ static Vec3 rotateX(
     };
 }
 
-static bool isPixelSolid(const World& world, int pixelX, int pixelY);
-static bool collidesWithWorld(const World& world, float x, float y);
-
 void gameInit(GameState& game)
 {
     //generateWorld(game.world);
@@ -119,7 +116,11 @@ void gameRender(
     for (int i = 0; i < 8; ++i) {
         Vec3 p = cubeVertices[i];
 
-        // 最初はカメラの4前方に置く
+        // Xbox右スティックによる回転
+        p = rotateY(p, game.yaw);
+        p = rotateX(p, game.pitch);
+
+        // カメラの前方へ移動
         p.z += 4.0f;
 
         visible[i] =
@@ -150,35 +151,4 @@ void gameRender(
             0xFFFFFF
         );
     }
-}
-
-static bool isPixelSolid(
-    const World& world,
-    int pixelX,
-    int pixelY)
-{
-    int blockX = pixelX / BLOCK_SIZE;
-    int blockY = pixelY / BLOCK_SIZE;
-
-    BlockType block =
-        getBlock(world, blockX, blockY);
-
-    return isSolid(block);
-}
-
-static bool collidesWithWorld(
-    const World& world,
-    float x,
-    float y)
-{
-    int left   = static_cast<int>(x);
-    int right  = static_cast<int>(x) + PLAYER_SIZE - 1;
-    int top    = static_cast<int>(y);
-    int bottom = static_cast<int>(y) + PLAYER_SIZE - 1;
-
-    return
-        isPixelSolid(world, left,  top) ||
-        isPixelSolid(world, right, top) ||
-        isPixelSolid(world, left,  bottom) ||
-        isPixelSolid(world, right, bottom);
 }
