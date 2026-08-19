@@ -18,16 +18,24 @@ void gameUpdate(
     const GamepadState& input,
     float deltaTime)
 {
-    updatePlayer(
-        game,
-        input,
-        deltaTime
-    );
-
-    updateBlockInteraction(
+    updateDebugControls(
         game,
         input
     );
+
+    if (!game.debug.benchmarkMode) {
+
+        updatePlayer(
+            game,
+            input,
+            deltaTime
+        );
+
+        updateBlockInteraction(
+            game,
+            input
+        );
+    }
 
     updateRenderSettings(
         game.renderSettings,

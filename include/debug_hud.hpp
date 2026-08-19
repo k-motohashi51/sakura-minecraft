@@ -9,9 +9,13 @@ struct DebugStats
     float fpsTime = 0.0f;
     int fpsFrames = 0;
     int fps = 0;
+
+    bool benchmarkMode = false;
+    bool benchmarkToggleHeld = false;
 };
 
 struct GameState;
+struct GamepadState;
 
 void updateDebugStats(
     GameState& game,
@@ -21,4 +25,9 @@ void updateDebugStats(
 void renderDebugHud(
     const GameState& game,
     uint32_t* framebuffer
+);
+
+void updateDebugControls(
+    GameState& game,
+    const GamepadState& input
 );

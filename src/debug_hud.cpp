@@ -96,5 +96,49 @@ void renderDebugHud(
         buffer,
         0xFFFFFF
     );
+
+    // benchmark state表示
+    drawText(
+        framebuffer,
+        2,
+        34,
+        game.debug.benchmarkMode
+            ? "BENCH:ON"
+            : "BENCH:OFF",
+        0xFFFFFF
+    );
     
+}
+
+void updateDebugControls(
+    GameState& game,
+    const GamepadState& input)
+{
+    bool benchmarkPressed =
+        input.toggleBenchmark &&
+        !game.debug.benchmarkToggleHeld;
+
+    game.debug.benchmarkToggleHeld =
+        input.toggleBenchmark;
+
+    if (!benchmarkPressed) {
+        return;
+    }
+
+    game.debug.benchmarkMode =
+        !game.debug.benchmarkMode;
+
+    if (game.debug.benchmarkMode) {
+
+        // Benchmark開始位置を固定
+        game.player.x = 4.0f;
+        game.player.y = 5.0f;
+        game.player.z = 4.0f;
+
+        game.player.yaw = 0.0f;
+        game.player.pitch = 0.0f;
+
+        game.player.velocityY = 0.0f;
+        game.player.onGround = true;
+    }
 }

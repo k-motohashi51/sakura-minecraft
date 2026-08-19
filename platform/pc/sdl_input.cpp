@@ -116,5 +116,11 @@ GamepadState readGamepad(SDL_Gamepad* pad)
             SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER
         );
 
+    s.toggleBenchmark =
+        SDL_GetGamepadButton(
+            pad,
+            SDL_GAMEPAD_BUTTON_START
+        );
+
     return s;
 }

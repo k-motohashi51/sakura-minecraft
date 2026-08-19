@@ -102,6 +102,9 @@ void recordBenchmarkFrame(
             logger.frameCount
         );
 
+    sample.benchmarkMode =
+        game.debug.benchmarkMode;
+
     logger.samples.push_back(sample);
 
     resetSample(logger);
@@ -119,6 +122,7 @@ bool writeBenchmarkCsv(
 
     file
         << "time_s,"
+        << "benchmark_mode,"
         << "world_chunks_x,"
         << "world_chunks_z,"
         << "render_distance,"
@@ -139,6 +143,11 @@ bool writeBenchmarkCsv(
 
         file
             << sample.timeSeconds << ","
+            << (
+                sample.benchmarkMode
+                    ? "ON"
+                    : "OFF"
+            ) << ","
             << sample.worldChunksX << ","
             << sample.worldChunksZ << ","
             << sample.renderDistance << ","

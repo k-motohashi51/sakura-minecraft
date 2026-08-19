@@ -22,6 +22,8 @@ struct BenchmarkSample
 
     double updateMs = 0.0;
     double renderMs = 0.0;
+
+    bool benchmarkMode = false;
 };
 
 struct BenchmarkLogger
