@@ -33,28 +33,20 @@ struct CubeFace
 {
     int vertices[4];
 
-    int neighborX; // この面の外側にある隣接ブロックの方向
-    int neighborY;
-    int neighborZ;
-
+    uint8_t mask;
     uint8_t light;
 };
 
-// 255 = 元の色そのまま
-// 220 = 少し暗い
-// 190 = さらに暗い
-// 140 = かなり暗い
-
 static const CubeFace cubeFaces[6] =
 {
-    {{0, 3, 2, 1},  0,  0, -1, 210}, // -Z
-    {{4, 5, 6, 7},  0,  0,  1, 170}, // +Z
+    {{0, 3, 2, 1}, FACE_NEG_Z, 210},
+    {{4, 5, 6, 7}, FACE_POS_Z, 170},
 
-    {{0, 4, 7, 3}, -1,  0,  0, 220}, // -X
-    {{1, 2, 6, 5},  1,  0,  0, 190}, // +X
+    {{0, 4, 7, 3}, FACE_NEG_X, 220},
+    {{1, 2, 6, 5}, FACE_POS_X, 190},
 
-    {{0, 1, 5, 4},  0, -1,  0, 140}, // bottom
-    {{3, 7, 6, 2},  0,  1,  0, 255}  // top
+    {{0, 1, 5, 4}, FACE_NEG_Y, 140},
+    {{3, 7, 6, 2}, FACE_POS_Y, 255}
 };
 
 struct ProjectedVertex
@@ -373,8 +365,6 @@ RenderStats renderVoxelWorld(
                         
                         ++stats.blocksTested;
 
-                        // BlockType block =
-                        //     getBlock(world, x, y, z);
                         BlockType block =
                             getChunkBlock(chunk, localX, y, localZ);
 
@@ -384,20 +374,23 @@ RenderStats renderVoxelWorld(
 
                         ++stats.solidBlocks;
 
+                        uint8_t visibleFaces =
+                            getChunkVisibleFaces(
+                                chunk,
+                                localX,
+                                y,
+                                localZ
+                            );
+
+                        stats.facesTested += 6;
+
+                        if (visibleFaces == 0) {
+                            continue;
+                        }
+
                         for (const CubeFace& face : cubeFaces) {
 
-                            ++stats.facesTested;
-
-                            BlockType neighbor =
-                                getBlock(
-                                    world,
-                                    x + face.neighborX,
-                                    y + face.neighborY,
-                                    z + face.neighborZ
-                                );
-
-                            // 隣もブロックなら、この面は見えない
-                            if (neighbor != BlockType::Air) {
+                            if ((visibleFaces & face.mask) == 0) {
                                 continue;
                             }
 
