@@ -13,6 +13,8 @@ static unsigned long previousMs = 0;
 
 void setup()
 {
+    Serial.begin(115200);
+
     lcdInit();
 
     sakuraInputInit();
