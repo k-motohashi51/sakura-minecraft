@@ -2,10 +2,7 @@
 
 #include "framebuffer.hpp"
 #include "game.hpp"
-#include "graphics.hpp"
 #include "lcd.hpp"
-#include "player.hpp"
-#include "renderer3d.hpp"
 #include "sakura_input.hpp"
 
 
@@ -20,11 +17,11 @@ void setup()
 
     sakuraInputInit();
 
-    generateWorld(
-        game.world
+    gameInit(
+        game
     );
 
-    // 今までのカメラ位置を維持
+    // 実機テストで使ってきた中央付近の開始位置
     game.player.x = 12.0f;
     game.player.y = 5.0f;
     game.player.z = 12.0f;
@@ -58,32 +55,14 @@ void loop()
     GamepadState input =
         readSakuraInput();
 
-    // PC版と同じplayer更新処理
-    updatePlayer(
+    gameUpdate(
         game,
         input,
         deltaTime
     );
 
-    clearScreen(
-        framebuffer,
-        COLOR8_BACKGROUND
-    );
-
-    Camera3D camera{
-        {
-            game.player.x,
-            game.player.y,
-            game.player.z
-        },
-        game.player.yaw,
-        game.player.pitch
-    };
-
-    renderVoxelWorld(
-        game.world,
-        camera,
-        game.renderSettings,
+    gameRender(
+        game,
         framebuffer
     );
 
