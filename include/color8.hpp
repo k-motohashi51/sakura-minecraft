@@ -37,7 +37,7 @@ constexpr uint8_t expand2To8(uint8_t value)
 }
 
 // RGB332 → 0x00RRGGBB
-constexpr uint32_t color8ToRgb888(Color8 color)
+inline uint32_t color8ToRgb888(Color8 color)
 {
     uint8_t r =
         expand3To8(
@@ -67,7 +67,7 @@ constexpr uint32_t color8ToRgb888(Color8 color)
 }
 
 // RGB332 → RGB565
-constexpr uint16_t color8ToRgb565(Color8 color)
+inline uint16_t color8ToRgb565(Color8 color)
 {
     uint16_t r3 =
         static_cast<uint16_t>(
@@ -84,7 +84,6 @@ constexpr uint16_t color8ToRgb565(Color8 color)
             color & 0x03
         );
 
-    // bit replication
     uint16_t r5 =
         (r3 << 2) |
         (r3 >> 1);

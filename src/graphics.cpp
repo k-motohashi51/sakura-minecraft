@@ -1,10 +1,50 @@
 // graphics.cpp
 
-#include <algorithm>
-#include <cstdlib>
-
 #include "graphics.hpp"
 #include "config.hpp"
+
+static int absInt(int value)
+{
+    return value < 0
+        ? -value
+        : value;
+}
+
+static int min3(
+    int a,
+    int b,
+    int c)
+{
+    int result = a;
+
+    if (b < result) {
+        result = b;
+    }
+
+    if (c < result) {
+        result = c;
+    }
+
+    return result;
+}
+
+static int max3(
+    int a,
+    int b,
+    int c)
+{
+    int result = a;
+
+    if (b > result) {
+        result = b;
+    }
+
+    if (c > result) {
+        result = c;
+    }
+
+    return result;
+}
 
 void clearScreen(Color8* framebuffer, Color8 color)
 {
@@ -56,10 +96,10 @@ void drawLine(
     int y1,
     Color8 color)
 {
-    int dx = std::abs(x1 - x0);
+    int dx = absInt(x1 - x0);
     int sx = x0 < x1 ? 1 : -1;
 
-    int dy = -std::abs(y1 - y0);
+    int dy = -absInt(y1 - y0);
     int sy = y0 < y1 ? 1 : -1;
 
     int error = dx + dy;
@@ -107,18 +147,27 @@ void drawTriangle(
     int x2, int y2,
     Color8 color)
 {
-    int minX = std::min({x0, x1, x2});
-    int maxX = std::max({x0, x1, x2});
+    int minX = min3(x0, x1, x2);
+    int maxX = max3(x0, x1, x2);
 
-    int minY = std::min({y0, y1, y2});
-    int maxY = std::max({y0, y1, y2});
+    int minY = min3(y0, y1, y2);
+    int maxY = max3(y0, y1, y2);
 
-    // 画面外まで走査しない
-    minX = std::max(minX, 0);
-    maxX = std::min(maxX, GAME_WIDTH - 1);
+    if (minX < 0) {
+        minX = 0;
+    }
 
-    minY = std::max(minY, 0);
-    maxY = std::min(maxY, GAME_HEIGHT - 1);
+    if (maxX >= GAME_WIDTH) {
+        maxX = GAME_WIDTH - 1;
+    }
+
+    if (minY < 0) {
+        minY = 0;
+    }
+
+    if (maxY >= GAME_HEIGHT) {
+        maxY = GAME_HEIGHT - 1;
+    }
 
     for (int y = minY; y <= maxY; ++y) {
         for (int x = minX; x <= maxX; ++x) {
