@@ -1,0 +1,1 @@
+-O2 -ffunction-sections -fdata-sections -fsigned-char -fno-function-cse -g2 -mcpu=rx600 -misa=v1 -mlittle-endian-data -x assembler-with-cpp -Wa,--gdwarf2 -DCPPAPP -MMD -MP -MF"arduino/rx63n/reset_program.d" -MT"arduino/rx63n/reset_program.o" -c "../arduino/rx63n/reset_program.S" -o "arduino/rx63n/reset_program.o"

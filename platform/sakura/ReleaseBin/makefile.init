@@ -1,0 +1,10 @@
+################################################################################
+# Automatically-generated file. Do not edit!
+################################################################################
+
+arg1 = $(1)
+export PATH=/Users/Koichi/toolchains/gcc-for-renesas-rx-macOS/bin/:/Users/Koichi/toolchains/gcc-for-renesas-rx-macOS/libexec/gcc/gcc-for-renesas-rx-macOS/:/Applications/e2studio.app/Contents/Eclipse/plugins/com.renesas.ide.exttools.uutils.macosx.aarch64_1.0.0.v20230526-0850/uutils/:/Applications/e2studio.app/Contents/Eclipse/plugins/com.renesas.ide.exttools.gnumake.macosx.aarch64_1.0.1.v20240909-0854/mk/:/usr/bin:/bin:/usr/sbin:/sbin
+export TCINSTALL=/Users/Koichi/toolchains/gcc-for-renesas-rx-macOS/
+export CWD=$(CURDIR)
+export TC_VERSION=14.2.0.202607
+export PWD=$(CURDIR)
