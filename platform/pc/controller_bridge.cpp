@@ -126,7 +126,7 @@ int main(
     if (argc != 2) {
         std::printf(
             "usage: controller_bridge "
-            "/dev/cu.usbmodem...\\n"
+            "/dev/cu.usbmodem...\n"
         );
 
         return 1;
@@ -149,7 +149,7 @@ int main(
             SDL_INIT_GAMEPAD)) {
 
         std::printf(
-            "SDL Init error: %s\\n",
+            "SDL Init error: %s\n",
             SDL_GetError()
         );
 
@@ -168,7 +168,7 @@ int main(
         count == 0) {
 
         std::printf(
-            "No gamepad found\\n"
+            "No gamepad found\n"
         );
 
         SDL_free(ids);
@@ -187,7 +187,7 @@ int main(
 
     if (!pad) {
         std::printf(
-            "Open gamepad error: %s\\n",
+            "Open gamepad error: %s\n",
             SDL_GetError()
         );
 
@@ -198,12 +198,12 @@ int main(
     }
 
     std::printf(
-        "Controller: %s\\n",
+        "Controller: %s\n",
         SDL_GetGamepadName(pad)
     );
 
     std::printf(
-        "Serial: %s\\n",
+        "Serial: %s\n",
         argv[1]
     );
 
