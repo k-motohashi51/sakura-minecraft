@@ -17,55 +17,89 @@ RSPI_SPB_8BIT = 0x0700u;
 static constexpr uint16_t
 RSPI_SPB_32BIT = 0x0200u;
 
-
-static void rspiSetDataLength(
-    uint16_t spb)
+static void rspiBeginWriteOnly32()
 {
     RSPI0.SPCR.BIT.SPE = 0;
 
+    // 32bit
     RSPI0.SPCMD0.WORD =
         static_cast<uint16_t>(
             (RSPI0.SPCMD0.WORD &
              ~RSPI_SPB_MASK) |
-            spb
+            RSPI_SPB_32BIT
         );
+
+    // LCDはMISOを使用しないので送信専用
+    RSPI0.SPCR.BIT.TXMD = 1;
+
+    // 受信完了は不要
+    RSPI0.SPCR.BIT.SPRIE = 0;
+
+    // 送信バッファ空きを使用
+    RSPI0.SPCR.BIT.SPTIE = 1;
+
+    // 最後の転送完了確認用
+    RSPI0.SPCR2.BIT.SPIIE = 1;
+
+    ICU.IR[39].BIT.IR = 0; // SPRI0
+    ICU.IR[40].BIT.IR = 0; // SPTI0
+    ICU.IR[41].BIT.IR = 0; // SPII0
 
     RSPI0.SPCR.BIT.SPE = 1;
 }
 
 
-static inline void rspiTransfer32(
-    uint32_t data)
+static inline void rspiWriteNext32(
+    uint32_t data,
+    bool first)
 {
-    st_rspi_spsr spsr;
+    if (!first) {
 
-    spsr.BYTE =
-        RSPI0.SPSR.BYTE;
+        // 前のデータがシフトレジスタへ移り、
+        // 次の32bitを書けるまで待つ
+        while (
+            ICU.IR[40].BIT.IR == 0
+        ) {
+        }
 
-    if (spsr.BIT.OVRF == 1) {
-
-        spsr.BIT.OVRF = 0;
-        spsr.BIT.b7 = 1;
-        spsr.BIT.b5 = 1;
-
-        RSPI0.SPSR.BYTE =
-            spsr.BYTE;
+        ICU.IR[40].BIT.IR = 0;
     }
 
     RSPI0.SPDR.LONG =
         data;
+}
 
+
+static void rspiEndWriteOnly32()
+{
+    // 最後の32bitが完全に出力されるまで待つ
     while (
-        ICU.IR[39].BIT.IR == 0
+        ICU.IR[41].BIT.IR == 0
     ) {
     }
 
+    ICU.IR[41].BIT.IR = 0;
+
+    RSPI0.SPCR.BIT.SPE = 0;
+
+    // 通常のSPI.transfer()用に元へ戻す
+    RSPI0.SPCR.BIT.TXMD = 0;
+    RSPI0.SPCR.BIT.SPRIE = 1;
+    RSPI0.SPCR.BIT.SPTIE = 0;
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+
+    RSPI0.SPCMD0.WORD =
+        static_cast<uint16_t>(
+            (RSPI0.SPCMD0.WORD &
+             ~RSPI_SPB_MASK) |
+            RSPI_SPB_8BIT
+        );
+
     ICU.IR[39].BIT.IR = 0;
+    ICU.IR[40].BIT.IR = 0;
+    ICU.IR[41].BIT.IR = 0;
 
-    volatile uint32_t received =
-        RSPI0.SPDR.LONG;
-
-    (void)received;
+    RSPI0.SPCR.BIT.SPE = 1;
 }
 
 static void tftCommand(uint8_t command)
@@ -238,11 +272,9 @@ void lcdPresentFramebuffer2x(
     digitalWrite(TFT_DC, HIGH);
     digitalWrite(TFT_CS, LOW);
 
-    // 1回のRSPI転送を
-    // 8bit -> 32bitへ変更
-    rspiSetDataLength(
-        RSPI_SPB_32BIT
-    );
+    rspiBeginWriteOnly32();
+
+    bool firstTransfer = true;
 
     for (int y = 0;
         y < GAME_HEIGHT;
@@ -253,7 +285,6 @@ void lcdPresentFramebuffer2x(
                 y * GAME_WIDTH
             ];
 
-        // 縦2倍
         for (int repeatY = 0;
             repeatY < 2;
             ++repeatY) {
@@ -267,10 +298,6 @@ void lcdPresentFramebuffer2x(
                         row[x]
                     );
 
-                // RGB565を横に2ピクセル並べる
-                //
-                // [HIGH LOW][HIGH LOW]
-                //
                 const uint32_t packed =
                     (
                         static_cast<uint32_t>(
@@ -281,17 +308,17 @@ void lcdPresentFramebuffer2x(
                         color
                     );
 
-                rspiTransfer32(
-                    packed
+                rspiWriteNext32(
+                    packed,
+                    firstTransfer
                 );
+
+                firstTransfer = false;
             }
         }
     }
 
-    digitalWrite(TFT_CS, HIGH);
+    rspiEndWriteOnly32();
 
-    // command送信用に8bitへ戻す
-    rspiSetDataLength(
-        RSPI_SPB_8BIT
-    );
+    digitalWrite(TFT_CS, HIGH);
 }
