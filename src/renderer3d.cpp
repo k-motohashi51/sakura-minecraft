@@ -40,6 +40,80 @@ static const CubeFace cubeFaces[6] =
     {{3, 7, 6, 2}, FACE_POS_Y, 255}
 };
 
+static bool isBlockPotentiallyVisible(
+    const Vec3& p)
+{
+    // 0.5^2 * 3 の平方根。
+    // 回転後の立方体を完全に含むbounding sphere。
+    constexpr float BLOCK_RADIUS =
+        0.8660254f;
+
+    constexpr float NEAR_Z =
+        0.1f;
+
+    // projection:
+    //
+    // xScreen = 80 + x/z * 80
+    //
+    // より水平視野は |x| <= z
+    constexpr float HORIZONTAL_RADIUS =
+        1.2247449f;  // BLOCK_RADIUS * sqrt(2)
+
+    // yScreen = 60 - y/z * 80
+    //
+    // より垂直視野は |y| <= z * 0.75
+    constexpr float VERTICAL_SLOPE =
+        0.75f;
+
+    constexpr float VERTICAL_RADIUS =
+        1.0825318f;  // BLOCK_RADIUS * 1.25
+
+
+    // near planeより完全に後ろ
+    if (
+        p.z + BLOCK_RADIUS <=
+        NEAR_Z
+    ) {
+        return false;
+    }
+
+    // 右側
+    if (
+        p.x - p.z >
+        HORIZONTAL_RADIUS
+    ) {
+        return false;
+    }
+
+    // 左側
+    if (
+        -p.x - p.z >
+        HORIZONTAL_RADIUS
+    ) {
+        return false;
+    }
+
+    // 上側
+    if (
+        p.y -
+        VERTICAL_SLOPE * p.z >
+        VERTICAL_RADIUS
+    ) {
+        return false;
+    }
+
+    // 下側
+    if (
+        -p.y -
+        VERTICAL_SLOPE * p.z >
+        VERTICAL_RADIUS
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
 static bool isFaceFacingCamera(
     uint8_t faceMask,
     int blockX,
@@ -328,6 +402,14 @@ RenderStats renderVoxelWorld(
                                 pitchCos,
                                 pitchSin
                             );
+
+                        // 完全に視錐台外なら、
+                        // face判定・project・rasterizeを全部省略
+                        if (!isBlockPotentiallyVisible(
+                                blockViewPosition)) {
+
+                            continue;
+                        }
 
                         for (const CubeFace& face : cubeFaces) {
 
