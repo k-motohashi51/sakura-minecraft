@@ -391,83 +391,23 @@ void drawTriangleDepth(
                         spanBeginX - minX
                     );
 
-                // 左trimで確定したedge値をそのまま使う
-                float w0 = beginW0;
-                float w1 = beginW1;
-                float w2 = beginW2;
-
                 float invZ =
-                    rowInvZ + stepInvZX * xOffset;
+                    rowInvZ +
+                    stepInvZX * xOffset;
 
-                for (int x = spanBeginX; x < spanEndX; ++x) {
+                for (int x = spanBeginX;
+                    x < spanEndX;
+                    ++x) {
 
                     ++stats.pixelsTested;
 
-                    float currentW0 = w0;
-                    float currentW1 = w1;
-                    float currentW2 = w2;
-
                     float currentInvZ = invZ;
 
-                    // 次のX pixel
-                    w0 += stepX0;
-                    w1 += stepX1;
-                    w2 += stepX2;
-
-                    invZ += stepInvZX;
-
-                    bool pass0 =
-                        passesEdge(
-                            currentW0,
-                            negativeArea,
-                            edge0TopLeft
-                        );
-
-                    bool pass1 =
-                        passesEdge(
-                            currentW1,
-                            negativeArea,
-                            edge1TopLeft
-                        );
-
-                    bool pass2 =
-                        passesEdge(
-                            currentW2,
-                            negativeArea,
-                            edge2TopLeft
-                        );
-
-                    if (!pass0) {
-                        ++stats.edge0Rejected;
-                    }
-
-                    if (!pass1) {
-                        ++stats.edge1Rejected;
-                    }
-
-                    if (!pass2) {
-                        ++stats.edge2Rejected;
-                    }
-
-                    bool inside =
-                        pass0 && pass1 && pass2;
-
-                    if (!inside) {
-
-                        if (x == spanBeginX) {
-                            ++stats.rejectedAtBegin;
-
-                        } else if (x == spanEndX - 1) {
-                            ++stats.rejectedAtEnd;
-
-                        } else {
-                            ++stats.rejectedInterior;
-                        }
-
-                        continue;
-                    }
-
+                    // trim済みspanはすべてtriangle内部として扱う
                     ++stats.pixelsInside;
+
+                    // 次のX pixel
+                    invZ += stepInvZX;
 
                     constexpr float DEPTH_SCALE =
                         6553.5f;
@@ -493,7 +433,6 @@ void drawTriangleDepth(
 
                     if (newDepth <=
                         depthBuffer[index]) {
-
                         continue;
                     }
 
