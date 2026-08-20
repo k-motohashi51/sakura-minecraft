@@ -1,10 +1,16 @@
 #include <Arduino.h>
+#include <cstdio>
 
 #include "framebuffer.hpp"
 #include "game.hpp"
 #include "lcd.hpp"
 #include "sakura_input.hpp"
+#include "graphics.hpp"
 
+
+static unsigned long lastRenderUs = 0;
+static unsigned long lastLcdUs = 0;
+static unsigned long lastFrameUs = 0;
 
 static GameState game;
 
@@ -40,6 +46,9 @@ void setup()
 
 void loop()
 {
+    const unsigned long frameStartUs =
+        micros();
+
     unsigned long currentMs =
         millis();
 
@@ -63,12 +72,73 @@ void loop()
         deltaTime
     );
 
+
+    // 3D描画時間
+    const unsigned long renderStartUs =
+        micros();
+
     gameRender(
         game,
         framebuffer
     );
 
+    const unsigned long currentRenderUs =
+        micros() - renderStartUs;
+
+
+    // 1フレーム前の実測値を表示
+    char timingText[32];
+
+    std::snprintf(
+        timingText,
+        sizeof(timingText),
+        "R:%lums L:%lums",
+        lastRenderUs / 1000,
+        lastLcdUs / 1000
+    );
+
+    drawText(
+        framebuffer,
+        2,
+        42,
+        timingText,
+        COLOR8_WHITE
+    );
+
+    std::snprintf(
+        timingText,
+        sizeof(timingText),
+        "FRAME:%lums",
+        lastFrameUs / 1000
+    );
+
+    drawText(
+        framebuffer,
+        2,
+        50,
+        timingText,
+        COLOR8_WHITE
+    );
+
+
+    // LCD転送時間
+    const unsigned long lcdStartUs =
+        micros();
+
     lcdPresentFramebuffer2x(
         framebuffer
     );
+
+    const unsigned long currentLcdUs =
+        micros() - lcdStartUs;
+
+
+    lastRenderUs =
+        currentRenderUs;
+
+    lastLcdUs =
+        currentLcdUs;
+
+    lastFrameUs =
+        micros() - frameStartUs;
 }
