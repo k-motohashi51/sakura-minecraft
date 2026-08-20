@@ -208,21 +208,29 @@ void drawTriangleDepth(
     float stepY1 = v2.x - v0.x;
     float stepY2 = v0.x - v1.x;
 
-    // barycentric重みからinvZへ変換する係数
-    float invZFactor0 = v0.invZ * invArea;
-    float invZFactor1 = v1.invZ * invArea;
-    float invZFactor2 = v2.invZ * invArea;
+constexpr float DEPTH_SCALE =
+    6553.5f;
 
-    // xを1pixel進めたときのinvZ増分
-    float stepInvZX =
-        stepX0 * invZFactor0 +
-        stepX1 * invZFactor1 +
-        stepX2 * invZFactor2;
+    // 16bit depth値へのスケールを
+    // 三角形ごとに先に掛けておく
+    float depthFactor0 =
+        v0.invZ * invArea * DEPTH_SCALE;
 
-    float stepInvZY =
-        stepY0 * invZFactor0 +
-        stepY1 * invZFactor1 +
-        stepY2 * invZFactor2;
+    float depthFactor1 =
+        v1.invZ * invArea * DEPTH_SCALE;
+
+    float depthFactor2 =
+        v2.invZ * invArea * DEPTH_SCALE;
+
+    float stepDepthX =
+        stepX0 * depthFactor0 +
+        stepX1 * depthFactor1 +
+        stepX2 * depthFactor2;
+
+    float stepDepthY =
+        stepY0 * depthFactor0 +
+        stepY1 * depthFactor1 +
+        stepY2 * depthFactor2;
 
     float startPx = static_cast<float>(minX) + 0.5f;
     float startPy = static_cast<float>(minY) + 0.5f;
@@ -247,10 +255,10 @@ void drawTriangleDepth(
     float rowW1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, startPy);
     float rowW2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, startPy);
 
-    float rowInvZ =
-        rowW0 * invZFactor0 +
-        rowW1 * invZFactor1 +
-        rowW2 * invZFactor2;
+    float rowDepth =
+        rowW0 * depthFactor0 +
+        rowW1 * depthFactor1 +
+        rowW2 * depthFactor2;
 
     for (int y = minY; y <= maxY; ++y) {
 
@@ -391,9 +399,9 @@ void drawTriangleDepth(
                         spanBeginX - minX
                     );
 
-                float invZ =
-                    rowInvZ +
-                    stepInvZX * xOffset;
+                float depth =
+                    rowDepth +
+                    stepDepthX * xOffset;
 
                 for (int x = spanBeginX;
                     x < spanEndX;
@@ -401,32 +409,18 @@ void drawTriangleDepth(
 
                     ++stats.pixelsTested;
 
-                    float currentInvZ = invZ;
+                    float currentDepth =
+                        depth;
 
                     // trim済みspanはすべてtriangle内部として扱う
                     ++stats.pixelsInside;
 
                     // 次のX pixel
-                    invZ += stepInvZX;
-
-                    constexpr float DEPTH_SCALE =
-                        6553.5f;
-
-                    float scaledDepth =
-                        currentInvZ *
-                        DEPTH_SCALE;
-
-                    if (scaledDepth < 0.0f) {
-                        scaledDepth = 0.0f;
-                    }
-
-                    if (scaledDepth > 65535.0f) {
-                        scaledDepth = 65535.0f;
-                    }
+                    depth += stepDepthX;
 
                     uint16_t newDepth =
                         static_cast<uint16_t>(
-                            scaledDepth
+                            currentDepth
                         );
 
                     int index =
@@ -464,6 +458,6 @@ void drawTriangleDepth(
         rowW1 += stepY1;
         rowW2 += stepY2;
 
-        rowInvZ += stepInvZY;
+        rowDepth += stepDepthY;
     }
 }
