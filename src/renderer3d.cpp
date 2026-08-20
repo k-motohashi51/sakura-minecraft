@@ -81,19 +81,6 @@ static bool isFaceFacingCamera(
     }
 }
 
-// Back-face culling（裏面除去）
-static bool isBackFace(
-    const ProjectedVertex& a,
-    const ProjectedVertex& b,
-    const ProjectedVertex& c)
-{
-    float cross =
-        (b.x - a.x) * (c.y - a.y) -
-        (b.y - a.y) * (c.x - a.x);
-
-    return cross <= 0.0f;
-}
-
 static Color8 shadeColor(
     uint8_t r,
     uint8_t g,
@@ -389,10 +376,6 @@ RenderStats renderVoxelWorld(
                             }
 
                             if (!visible) {
-                                continue;
-                            }
-
-                            if (isBackFace(projected[0], projected[1], projected[2])) {
                                 continue;
                             }
 
