@@ -162,6 +162,27 @@ RenderStats renderVoxelWorld(
     float pitchSin =
         std::sin(pitchAngle);
 
+    // 立方体のローカル頂点は全ブロック共通なので、
+    // カメラ回転だけ1フレームに1回計算する
+    Vec3 rotatedCubeVertices[8];
+
+    for (int i = 0; i < 8; ++i) {
+
+        Vec3 p =
+            rotateY(
+                cubeVertices[i],
+                yawCos,
+                yawSin
+            );
+
+        rotatedCubeVertices[i] =
+            rotateX(
+                p,
+                pitchCos,
+                pitchSin
+            );
+    }
+
     clearDepthBuffer();
 
     // カメラがいるチャンク
@@ -253,6 +274,33 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
+                        // ブロック中心をカメラ座標へ変換。
+                        // これは面・頂点ごとではなくブロックごとに1回だけ行う。
+                        Vec3 blockViewPosition{
+                            static_cast<float>(x) -
+                                camera.position.x,
+
+                            static_cast<float>(y) -
+                                camera.position.y,
+
+                            static_cast<float>(z) -
+                                camera.position.z
+                        };
+
+                        blockViewPosition =
+                            rotateY(
+                                blockViewPosition,
+                                yawCos,
+                                yawSin
+                            );
+
+                        blockViewPosition =
+                            rotateX(
+                                blockViewPosition,
+                                pitchCos,
+                                pitchSin
+                            );
+
                         for (const CubeFace& face : cubeFaces) {
 
                             if ((visibleFaces & face.mask) == 0) {
@@ -266,33 +314,21 @@ RenderStats renderVoxelWorld(
 
                             for (int i = 0; i < 4; ++i) {
 
-                                Vec3 p =
-                                    cubeVertices[
+                                const Vec3& vertexOffset =
+                                    rotatedCubeVertices[
                                         face.vertices[i]
                                     ];
 
-                                // ブロックの位置
-                                p.x += static_cast<float>(x);
-                                p.y += static_cast<float>(y);
-                                p.z += static_cast<float>(z);
+                                Vec3 p{
+                                    blockViewPosition.x +
+                                        vertexOffset.x,
 
-                                // カメラ位置
-                                p.x -= camera.position.x;
-                                p.y -= camera.position.y;
-                                p.z -= camera.position.z;
+                                    blockViewPosition.y +
+                                        vertexOffset.y,
 
-                                // カメラ回転
-                                p = rotateY(
-                                    p,
-                                    yawCos,
-                                    yawSin
-                                );
-
-                                p = rotateX(
-                                    p,
-                                    pitchCos,
-                                    pitchSin
-                                );
+                                    blockViewPosition.z +
+                                        vertexOffset.z
+                                };
 
                                 if (!project(p, projected[i])) {
                                     visible = false;
