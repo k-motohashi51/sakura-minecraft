@@ -4,6 +4,48 @@
 #include "math3d.hpp"
 #include "rasterizer.hpp"
 
+static Vec3 rotateY(
+    const Vec3& p,
+    float c,
+    float s)
+{
+    Vec3 result;
+
+    result.x =
+        p.x * c +
+        p.z * s;
+
+    result.y =
+        p.y;
+
+    result.z =
+       -p.x * s +
+        p.z * c;
+
+    return result;
+}
+
+static Vec3 rotateX(
+    const Vec3& p,
+    float c,
+    float s)
+{
+    Vec3 result;
+
+    result.x =
+        p.x;
+
+    result.y =
+        p.y * c -
+        p.z * s;
+
+    result.z =
+        p.y * s +
+        p.z * c;
+
+    return result;
+}
+
 
 static bool projectVertex(
     const Vec3& p,
@@ -60,23 +102,48 @@ void drawCube3dTest(
     // 奥   z=3
     static const Vec3 vertices[8] =
     {
-        {-0.6f, -0.6f, 2.0f},
-        { 0.6f, -0.6f, 2.0f},
-        { 0.6f,  0.6f, 2.0f},
-        {-0.6f,  0.6f, 2.0f},
+        {-0.6f, -0.6f, -0.6f},
+        { 0.6f, -0.6f, -0.6f},
+        { 0.6f,  0.6f, -0.6f},
+        {-0.6f,  0.6f, -0.6f},
 
-        {-0.6f, -0.6f, 3.0f},
-        { 0.6f, -0.6f, 3.0f},
-        { 0.6f,  0.6f, 3.0f},
-        {-0.6f,  0.6f, 3.0f}
+        {-0.6f, -0.6f,  0.6f},
+        { 0.6f, -0.6f,  0.6f},
+        { 0.6f,  0.6f,  0.6f},
+        {-0.6f,  0.6f,  0.6f}
     };
 
     ProjectedVertex projected[8];
 
+    // Y軸30度
+    constexpr float YAW_COS = 0.8660254f;
+    constexpr float YAW_SIN = 0.5000000f;
+
+    // X軸20度
+    constexpr float PITCH_COS = 0.9396926f;
+    constexpr float PITCH_SIN = 0.3420201f;
+
     for (int i = 0; i < 8; ++i) {
 
+        Vec3 p = vertices[i];
+
+        p = rotateY(
+            p,
+            YAW_COS,
+            YAW_SIN
+        );
+
+        p = rotateX(
+            p,
+            PITCH_COS,
+            PITCH_SIN
+        );
+
+        // カメラの前へ移動
+        p.z += 3.0f;
+
         if (!projectVertex(
-                vertices[i],
+                p,
                 projected[i])) {
 
             return;
