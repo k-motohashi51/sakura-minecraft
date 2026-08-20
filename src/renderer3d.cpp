@@ -40,73 +40,63 @@ static const CubeFace cubeFaces[6] =
     {{3, 7, 6, 2}, FACE_POS_Y, 255}
 };
 
-static bool isBlockPotentiallyVisible(
-    const Vec3& p)
+static bool isSpherePotentiallyVisible(
+    const Vec3& p,
+    float radius)
 {
-    // 0.5^2 * 3 の平方根。
-    // 回転後の立方体を完全に含むbounding sphere。
-    constexpr float BLOCK_RADIUS =
-        0.8660254f;
-
     constexpr float NEAR_Z =
         0.1f;
 
-    // projection:
-    //
-    // xScreen = 80 + x/z * 80
-    //
-    // より水平視野は |x| <= z
-    constexpr float HORIZONTAL_RADIUS =
-        1.2247449f;  // BLOCK_RADIUS * sqrt(2)
-
-    // yScreen = 60 - y/z * 80
-    //
-    // より垂直視野は |y| <= z * 0.75
     constexpr float VERTICAL_SLOPE =
         0.75f;
 
-    constexpr float VERTICAL_RADIUS =
-        1.0825318f;  // BLOCK_RADIUS * 1.25
+    constexpr float HORIZONTAL_PLANE_NORM =
+        1.41421356f; // sqrt(2)
 
+    constexpr float VERTICAL_PLANE_NORM =
+        1.25f;
 
-    // near planeより完全に後ろ
     if (
-        p.z + BLOCK_RADIUS <=
+        p.z + radius <=
         NEAR_Z
     ) {
         return false;
     }
 
-    // 右側
+    const float horizontalRadius =
+        radius *
+        HORIZONTAL_PLANE_NORM;
+
     if (
         p.x - p.z >
-        HORIZONTAL_RADIUS
+        horizontalRadius
     ) {
         return false;
     }
 
-    // 左側
     if (
         -p.x - p.z >
-        HORIZONTAL_RADIUS
+        horizontalRadius
     ) {
         return false;
     }
 
-    // 上側
+    const float verticalRadius =
+        radius *
+        VERTICAL_PLANE_NORM;
+
     if (
         p.y -
         VERTICAL_SLOPE * p.z >
-        VERTICAL_RADIUS
+        verticalRadius
     ) {
         return false;
     }
 
-    // 下側
     if (
         -p.y -
         VERTICAL_SLOPE * p.z >
-        VERTICAL_RADIUS
+        verticalRadius
     ) {
         return false;
     }
@@ -329,13 +319,65 @@ RenderStats renderVoxelWorld(
             cameraChunkZ + settings.renderDistanceChunks
         );
 
-    for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
-        for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
+    for (int chunkZ = minChunkZ;
+        chunkZ <= maxChunkZ;
+        ++chunkZ) {
+
+        for (int chunkX = minChunkX;
+            chunkX <= maxChunkX;
+            ++chunkX) {
+
+            int baseX =
+                chunkX * CHUNK_X;
+
+            int baseZ =
+                chunkZ * CHUNK_Z;
+
+
+            // 8x8x8チャンクの中心
+            Vec3 chunkViewPosition{
+                static_cast<float>(baseX) +
+                    3.5f -
+                    camera.position.x,
+
+                3.5f -
+                    camera.position.y,
+
+                static_cast<float>(baseZ) +
+                    3.5f -
+                    camera.position.z
+            };
+
+            chunkViewPosition =
+                rotateY(
+                    chunkViewPosition,
+                    yawCos,
+                    yawSin
+                );
+
+            chunkViewPosition =
+                rotateX(
+                    chunkViewPosition,
+                    pitchCos,
+                    pitchSin
+                );
+
+
+            // 8x8x8 AABBを完全に含む球
+            // sqrt(4^2 + 4^2 + 4^2)
+            constexpr float
+            CHUNK_BOUND_RADIUS =
+                6.9282032f;
+
+            if (!isSpherePotentiallyVisible(
+                    chunkViewPosition,
+                    CHUNK_BOUND_RADIUS)) {
+
+                continue;
+            }
+
 
             ++stats.chunksRendered;
-
-            int baseX = chunkX * CHUNK_X;
-            int baseZ = chunkZ * CHUNK_Z;
 
             const Chunk& chunk =
                 world.chunks[
@@ -405,8 +447,12 @@ RenderStats renderVoxelWorld(
 
                         // 完全に視錐台外なら、
                         // face判定・project・rasterizeを全部省略
-                        if (!isBlockPotentiallyVisible(
-                                blockViewPosition)) {
+                        constexpr float BLOCK_BOUND_RADIUS =
+                            0.8660254f;
+
+                        if (!isSpherePotentiallyVisible(
+                                blockViewPosition,
+                                BLOCK_BOUND_RADIUS)) {
 
                             continue;
                         }
