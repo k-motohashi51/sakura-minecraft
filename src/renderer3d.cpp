@@ -40,6 +40,47 @@ static const CubeFace cubeFaces[6] =
     {{3, 7, 6, 2}, FACE_POS_Y, 255}
 };
 
+static bool isFaceFacingCamera(
+    uint8_t faceMask,
+    int blockX,
+    int blockY,
+    int blockZ,
+    const Vec3& camera)
+{
+    const float x =
+        static_cast<float>(blockX);
+
+    const float y =
+        static_cast<float>(blockY);
+
+    const float z =
+        static_cast<float>(blockZ);
+
+    switch (faceMask) {
+
+    case FACE_NEG_X:
+        return camera.x < x - 0.5f;
+
+    case FACE_POS_X:
+        return camera.x > x + 0.5f;
+
+    case FACE_NEG_Y:
+        return camera.y < y - 0.5f;
+
+    case FACE_POS_Y:
+        return camera.y > y + 0.5f;
+
+    case FACE_NEG_Z:
+        return camera.z < z - 0.5f;
+
+    case FACE_POS_Z:
+        return camera.z > z + 0.5f;
+
+    default:
+        return false;
+    }
+}
+
 // Back-face culling（裏面除去）
 static bool isBackFace(
     const ProjectedVertex& a,
@@ -308,6 +349,17 @@ RenderStats renderVoxelWorld(
                             }
 
                             ++stats.exposedFaces;
+
+                            // 投影する前に裏面を除去する
+                            if (!isFaceFacingCamera(
+                                    face.mask,
+                                    x,
+                                    y,
+                                    z,
+                                    camera.position)) {
+
+                                continue;
+                            }
 
                             ProjectedVertex projected[4];
                             bool visible = true;
