@@ -27,14 +27,6 @@ static void resetSample(
     logger.pixelsTestedTotal = 0;
     logger.pixelsInsideTotal = 0;
     logger.pixelsDepthPassedTotal = 0;
-
-    logger.edge0RejectedTotal = 0;
-    logger.edge1RejectedTotal = 0;
-    logger.edge2RejectedTotal = 0;
-
-    logger.rejectedAtBeginTotal = 0;
-    logger.rejectedAtEndTotal = 0;
-    logger.rejectedInteriorTotal = 0;
 }
 
 void recordBenchmarkFrame(
@@ -111,24 +103,6 @@ void recordBenchmarkFrame(
 
     logger.pixelsDepthPassedTotal +=
         renderStats.pixelsDepthPassed;
-
-    logger.edge0RejectedTotal +=
-        renderStats.edge0Rejected;
-
-    logger.edge1RejectedTotal +=
-        renderStats.edge1Rejected;
-
-    logger.edge2RejectedTotal +=
-        renderStats.edge2Rejected;    
-
-    logger.rejectedAtBeginTotal +=
-        renderStats.rejectedAtBegin;
-
-    logger.rejectedAtEndTotal +=
-        renderStats.rejectedAtEnd;
-
-    logger.rejectedInteriorTotal +=
-        renderStats.rejectedInterior;
 
     ++logger.frameCount;
 
@@ -229,30 +203,6 @@ void recordBenchmarkFrame(
         logger.pixelsDepthPassedTotal /
         frameCount;
 
-    sample.edge0Rejected =
-        logger.edge0RejectedTotal /
-        frameCount;
-
-    sample.edge1Rejected =
-        logger.edge1RejectedTotal /
-        frameCount;
-
-    sample.edge2Rejected =
-        logger.edge2RejectedTotal /
-        frameCount;
-
-    sample.rejectedAtBegin =
-        logger.rejectedAtBeginTotal /
-        frameCount;
-
-    sample.rejectedAtEnd =
-        logger.rejectedAtEndTotal /
-        frameCount;
-
-    sample.rejectedInterior =
-        logger.rejectedInteriorTotal /
-        frameCount;
-
     // ---- Benchmark state ----
 
     sample.benchmarkMode =
@@ -295,13 +245,7 @@ bool writeBenchmarkCsv(
         << "triangles_rendered,"
         << "pixels_tested,"
         << "pixels_inside,"
-        << "pixels_depth_passed,"
-        << "edge0_rejected,"
-        << "edge1_rejected,"
-        << "edge2_rejected,"
-        << "rejected_at_begin,"
-        << "rejected_at_end,"
-        << "rejected_interior\n";
+        << "pixels_depth_passed\n";
 
     file
         << std::fixed
@@ -340,13 +284,7 @@ bool writeBenchmarkCsv(
             << sample.trianglesRendered << ","
             << sample.pixelsTested << ","
             << sample.pixelsInside << ","
-            << sample.pixelsDepthPassed << ","
-            << sample.edge0Rejected << ","
-            << sample.edge1Rejected << ","
-            << sample.edge2Rejected << ","
-            << sample.rejectedAtBegin << ","
-            << sample.rejectedAtEnd << ","
-            << sample.rejectedInterior
+            << sample.pixelsDepthPassed
             << "\n";
     }
 

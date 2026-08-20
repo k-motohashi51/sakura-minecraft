@@ -357,23 +357,5 @@ RenderStats renderVoxelWorld(
     stats.pixelsInside = rasterStats.pixelsInside;
     stats.pixelsDepthPassed = rasterStats.pixelsDepthPassed;
 
-    stats.edge0Rejected =
-        rasterStats.edge0Rejected;
-
-    stats.edge1Rejected =
-        rasterStats.edge1Rejected;
-
-    stats.edge2Rejected =
-        rasterStats.edge2Rejected;
-
-    stats.rejectedAtBegin =
-        rasterStats.rejectedAtBegin;
-
-    stats.rejectedAtEnd =
-        rasterStats.rejectedAtEnd;
-
-    stats.rejectedInterior =
-        rasterStats.rejectedInterior;
-
     return stats;
 }

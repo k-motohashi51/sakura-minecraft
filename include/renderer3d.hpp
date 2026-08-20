@@ -30,14 +30,6 @@ struct RenderStats
     int pixelsTested = 0;       // 三角形の外接矩形内で調べたpixel数
     int pixelsInside = 0;       // 三角形内部だったpixel数
     int pixelsDepthPassed = 0;  // Z-testを通過したpixel数
-
-    int edge0Rejected = 0;
-    int edge1Rejected = 0;
-    int edge2Rejected = 0;
-
-    int rejectedAtBegin = 0;
-    int rejectedAtEnd = 0;
-    int rejectedInterior = 0;
 };
 
 RenderStats renderVoxelWorld(
