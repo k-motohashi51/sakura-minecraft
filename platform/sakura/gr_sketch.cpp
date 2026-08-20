@@ -1,27 +1,15 @@
 #include <Arduino.h>
 
 #include "framebuffer.hpp"
+#include "game.hpp"
 #include "graphics.hpp"
 #include "lcd.hpp"
+#include "player.hpp"
 #include "renderer3d.hpp"
-#include "world.hpp"
 #include "sakura_input.hpp"
 
 
-static World world;
-
-static Camera3D camera =
-{
-    {
-        12.0f,
-        5.0f,
-        12.0f
-    },
-    0.0f,
-    0.0f
-};
-
-static RenderSettings settings;
+static GameState game;
 
 static unsigned long previousMs = 0;
 
@@ -33,10 +21,19 @@ void setup()
     sakuraInputInit();
 
     generateWorld(
-        world
+        game.world
     );
 
-    settings.renderDistanceChunks = 1;
+    // 今までのカメラ位置を維持
+    game.player.x = 12.0f;
+    game.player.y = 5.0f;
+    game.player.z = 12.0f;
+
+    game.player.yaw = 0.0f;
+    game.player.pitch = 0.0f;
+
+    game.renderSettings.renderDistanceChunks =
+        1;
 
     previousMs = millis();
 }
@@ -54,7 +51,6 @@ void loop()
 
     previousMs = currentMs;
 
-    // 長時間停止後などの大ジャンプ防止
     if (deltaTime > 0.25f) {
         deltaTime = 0.25f;
     }
@@ -62,43 +58,32 @@ void loop()
     GamepadState input =
         readSakuraInput();
 
-    constexpr float LOOK_SPEED =
-        2.0f;
-
-    constexpr float MAX_PITCH =
-        1.3f;
-
-    camera.yaw +=
-        input.lookX *
-        LOOK_SPEED *
-        deltaTime;
-
-    camera.pitch -=
-        input.lookY *
-        LOOK_SPEED *
-        deltaTime;
-
-    if (camera.pitch > MAX_PITCH) {
-        camera.pitch = MAX_PITCH;
-    }
-
-    if (camera.pitch < -MAX_PITCH) {
-        camera.pitch = -MAX_PITCH;
-    }
-
-    if (camera.yaw >= TWO_PI) {
-        camera.yaw -= TWO_PI;
-    }
+    // PC版と同じplayer更新処理
+    updatePlayer(
+        game,
+        input,
+        deltaTime
+    );
 
     clearScreen(
         framebuffer,
         COLOR8_BACKGROUND
     );
 
+    Camera3D camera{
+        {
+            game.player.x,
+            game.player.y,
+            game.player.z
+        },
+        game.player.yaw,
+        game.player.pitch
+    };
+
     renderVoxelWorld(
-        world,
+        game.world,
         camera,
-        settings,
+        game.renderSettings,
         framebuffer
     );
 

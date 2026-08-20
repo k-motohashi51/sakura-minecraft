@@ -86,8 +86,15 @@ void updatePlayer(
     game.player.yaw    += input.lookX * LOOK_SPEED * deltaTime;
 
     game.player.pitch  -= input.lookY * LOOK_SPEED * deltaTime;
-    game.player.pitch = std::clamp(game.player.pitch, -MAX_PITCH, MAX_PITCH);
 
+    if (game.player.pitch > MAX_PITCH) {
+        game.player.pitch = MAX_PITCH;
+    }
+
+    if (game.player.pitch < -MAX_PITCH) {
+        game.player.pitch = -MAX_PITCH;
+    }
+    
     // 移動方向
     float forwardX  =  std::sin(game.player.yaw);
     float forwardZ  =  std::cos(game.player.yaw);
