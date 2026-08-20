@@ -1,25 +1,25 @@
 #include "framebuffer.hpp"
+#include "graphics.hpp"
 
 uint8_t framebuffer[
     GAME_WIDTH * GAME_HEIGHT
 ];
 
-// RGB565 palette
 const uint16_t FRAMEBUFFER_PALETTE[16] =
 {
-    0x0000, // 0: Black
-    0x4208, // 1: Dark gray
-    0xFFFF, // 2: White
+    0x0000, // Black
+    0x4208, // Dark gray
+    0xFFFF, // White
 
-    0xF800, // 3: Red
-    0x07E0, // 4: Green
-    0x001F, // 5: Blue
+    0xF800, // Red
+    0x07E0, // Green
+    0x001F, // Blue
 
-    0xFFE0, // 6: Yellow
-    0x07FF, // 7: Cyan
-    0xF81F, // 8: Magenta
+    0xFFE0, // Yellow
+    0x07FF, // Cyan
+    0xF81F, // Magenta
 
-    0x7BEF, // 9: Gray
+    0x7BEF, // Gray
 
     0x0000,
     0x0000,
@@ -31,68 +31,95 @@ const uint16_t FRAMEBUFFER_PALETTE[16] =
 
 void drawFramebufferTestPattern()
 {
+    clearScreen(
+        framebuffer,
+        COLOR_BLACK
+    );
+
     static const uint8_t barColors[8] =
     {
-        3, // Red
-        4, // Green
-        5, // Blue
-        6, // Yellow
-        7, // Cyan
-        8, // Magenta
-        2, // White
-        1  // Dark gray
+        COLOR_RED,
+        COLOR_GREEN,
+        COLOR_BLUE,
+        COLOR_YELLOW,
+        COLOR_CYAN,
+        COLOR_MAGENTA,
+        COLOR_WHITE,
+        COLOR_DARK_GRAY
     };
 
-    // 8本の縦カラーバー
-    for (int y = 0; y < GAME_HEIGHT; ++y) {
-        for (int x = 0; x < GAME_WIDTH; ++x) {
+    constexpr int BAR_COUNT = 8;
+    constexpr int BAR_WIDTH =
+        GAME_WIDTH / BAR_COUNT;
 
-            int bar =
-                (x * 8) / GAME_WIDTH;
+    for (int i = 0; i < BAR_COUNT; ++i) {
 
-            framebuffer[
-                y * GAME_WIDTH + x
-            ] = barColors[bar];
-        }
+        drawRect(
+            framebuffer,
+            i * BAR_WIDTH,
+            0,
+            BAR_WIDTH,
+            GAME_HEIGHT,
+            barColors[i]
+        );
     }
 
     // 白い外枠
-    for (int x = 0; x < GAME_WIDTH; ++x) {
+    drawLine(
+        framebuffer,
+        0,
+        0,
+        GAME_WIDTH - 1,
+        0,
+        COLOR_WHITE
+    );
 
-        framebuffer[
-            x
-        ] = 2;
+    drawLine(
+        framebuffer,
+        0,
+        GAME_HEIGHT - 1,
+        GAME_WIDTH - 1,
+        GAME_HEIGHT - 1,
+        COLOR_WHITE
+    );
 
-        framebuffer[
-            (GAME_HEIGHT - 1) * GAME_WIDTH + x
-        ] = 2;
-    }
+    drawLine(
+        framebuffer,
+        0,
+        0,
+        0,
+        GAME_HEIGHT - 1,
+        COLOR_WHITE
+    );
 
-    for (int y = 0; y < GAME_HEIGHT; ++y) {
+    drawLine(
+        framebuffer,
+        GAME_WIDTH - 1,
+        0,
+        GAME_WIDTH - 1,
+        GAME_HEIGHT - 1,
+        COLOR_WHITE
+    );
 
-        framebuffer[
-            y * GAME_WIDTH
-        ] = 2;
-
-        framebuffer[
-            y * GAME_WIDTH +
-            (GAME_WIDTH - 1)
-        ] = 2;
-    }
-
-    // 中央に黒い十字
+    // 中央の黒い十字
     int centerX = GAME_WIDTH / 2;
     int centerY = GAME_HEIGHT / 2;
 
-    for (int x = 0; x < GAME_WIDTH; ++x) {
-        framebuffer[
-            centerY * GAME_WIDTH + x
-        ] = 0;
-    }
+    drawLine(
+        framebuffer,
+        0,
+        centerY,
+        GAME_WIDTH - 1,
+        centerY,
+        COLOR_BLACK
+    );
 
-    for (int y = 0; y < GAME_HEIGHT; ++y) {
-        framebuffer[
-            y * GAME_WIDTH + centerX
-        ] = 0;
-    }
+    drawLine(
+        framebuffer,
+        centerX,
+        0,
+        centerX,
+        GAME_HEIGHT - 1,
+        COLOR_BLACK
+    );
 }
