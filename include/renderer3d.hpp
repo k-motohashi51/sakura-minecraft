@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include "color8.hpp"
 
 #include "math3d.hpp"
 #include "world.hpp"
@@ -36,5 +36,5 @@ RenderStats renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
     const RenderSettings& settings,
-    uint32_t* framebuffer
+    Color8* framebuffer
 );

@@ -6,7 +6,7 @@
 #include "graphics.hpp"
 #include "config.hpp"
 
-void clearScreen(uint32_t* framebuffer, uint32_t color)
+void clearScreen(Color8* framebuffer, Color8 color)
 {
     for (int i = 0; i < GAME_WIDTH * GAME_HEIGHT; ++i) {
         framebuffer[i] = color;
@@ -14,10 +14,10 @@ void clearScreen(uint32_t* framebuffer, uint32_t color)
 }
 
 void drawPixel(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
-    uint32_t color)
+    Color8 color)
 {
     if (x < 0 || x >= GAME_WIDTH ||
         y < 0 || y >= GAME_HEIGHT) {
@@ -28,12 +28,12 @@ void drawPixel(
 }
 
 void drawRect(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     int width,
     int height,
-    uint32_t color)
+    Color8 color)
 {
     for (int py = 0; py < height; ++py) {
         for (int px = 0; px < width; ++px) {
@@ -49,12 +49,12 @@ void drawRect(
 
 // Bresenham系の線描画
 void drawLine(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x0,
     int y0,
     int x1,
     int y1,
-    uint32_t color)
+    Color8 color)
 {
     int dx = std::abs(x1 - x0);
     int sx = x0 < x1 ? 1 : -1;
@@ -101,11 +101,11 @@ static int edgeFunction(
 }
 
 void drawTriangle(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x0, int y0,
     int x1, int y1,
     int x2, int y2,
-    uint32_t color)
+    Color8 color)
 {
     int minX = std::min({x0, x1, x2});
     int maxX = std::max({x0, x1, x2});
@@ -247,11 +247,11 @@ static const uint8_t* getGlyph(char c)
 }
 
 void drawChar(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     char c,
-    uint32_t color)
+    Color8 color)
 {
     const uint8_t* glyph =
         getGlyph(c);
@@ -275,11 +275,11 @@ void drawChar(
 }
 
 void drawText(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     const char* text,
-    uint32_t color)
+    Color8 color)
 {
     while (*text != '\0') {
 

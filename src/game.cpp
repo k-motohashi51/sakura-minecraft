@@ -50,11 +50,11 @@ void gameUpdate(
 
 RenderStats gameRender(
     const GameState& game,
-    uint32_t* framebuffer)
+    Color8* framebuffer)
 {
     clearScreen(
         framebuffer,
-        0x202020
+        COLOR8_BACKGROUND
     );
 
     Camera3D camera{
@@ -78,12 +78,10 @@ RenderStats gameRender(
     int centerX = GAME_WIDTH / 2;
     int centerY = GAME_HEIGHT / 2;
 
-    // ブロックを狙っていれば黄色
-    // 何もなければ白
-    uint32_t crosshairColor =
+    Color8 crosshairColor =
         game.interaction.target.valid
-            ? 0xFFFF00
-            : 0xFFFFFF;
+            ? COLOR8_YELLOW
+            : COLOR8_WHITE;
 
     drawLine(
         framebuffer,

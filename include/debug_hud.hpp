@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <cstdint>
+#include "color8.hpp"
 
 struct DebugStats
 {
@@ -24,7 +24,7 @@ void updateDebugStats(
 
 void renderDebugHud(
     const GameState& game,
-    uint32_t* framebuffer
+    Color8* framebuffer
 );
 
 void updateDebugControls(

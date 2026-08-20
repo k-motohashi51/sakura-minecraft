@@ -79,11 +79,11 @@ static bool passesTriangleEdges(
 }
 
 void drawTriangleDepth(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     const ProjectedVertex& v0,
     const ProjectedVertex& v1,
     const ProjectedVertex& v2,
-    uint32_t color,
+    Color8 color,
     RasterStats& stats)
 {
     constexpr float SCANLINE_EPSILON = 0.001f;

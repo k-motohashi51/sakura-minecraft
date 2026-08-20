@@ -29,7 +29,7 @@ void updateDebugStats(
 
 void renderDebugHud(
     const GameState& game,
-    uint32_t* framebuffer)
+    Color8* framebuffer)
 {
     char buffer[64];
 
@@ -44,7 +44,7 @@ void renderDebugHud(
         2,
         2,
         modeText,
-        0xFFFFFF
+        COLOR8_WHITE
     );
 
     // 座標表示
@@ -62,7 +62,7 @@ void renderDebugHud(
         2,
         10,
         buffer,
-        0xFFFFFF
+        COLOR8_WHITE
     );
 
     // FPS表示
@@ -78,7 +78,7 @@ void renderDebugHud(
         2,
         18,
         buffer,
-        0xFFFFFF
+        COLOR8_WHITE
     );
 
     // render distance表示
@@ -94,7 +94,7 @@ void renderDebugHud(
         2,
         26,
         buffer,
-        0xFFFFFF
+        COLOR8_WHITE
     );
 
     // benchmark state表示
@@ -105,7 +105,7 @@ void renderDebugHud(
         game.debug.benchmarkMode
             ? "BENCH:ON"
             : "BENCH:OFF",
-        0xFFFFFF
+        COLOR8_WHITE
     );
     
 }

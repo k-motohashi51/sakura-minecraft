@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <cstdint>
+#include "color8.hpp"
 #include "config.hpp"
 #include "input.hpp"
 #include "world.hpp"
@@ -41,5 +41,5 @@ void gameUpdate(
 
 RenderStats gameRender(
     const GameState& game,
-    uint32_t* framebuffer
+    Color8* framebuffer
 );

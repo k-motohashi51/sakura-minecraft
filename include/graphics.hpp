@@ -2,55 +2,58 @@
 
 #pragma once
 
-#include <cstdint>
+#include "color8.hpp"
 
-void clearScreen(uint32_t* framebuffer, uint32_t color);
+void clearScreen(
+    Color8* framebuffer,
+    Color8 color
+);
 
 void drawPixel(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
-    uint32_t color
+    Color8 color
 );
 
 void drawRect(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     int width,
     int height,
-    uint32_t color
+    Color8 color
 );
 
 void drawLine(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x0,
     int y0,
     int x1,
     int y1,
-    uint32_t color
+    Color8 color
 );
 
 void drawTriangle(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x0, int y0,
     int x1, int y1,
     int x2, int y2,
-    uint32_t color
+    Color8 color
 );
 
 void drawChar(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     char c,
-    uint32_t color
+    Color8 color
 );
 
 void drawText(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     const char* text,
-    uint32_t color
+    Color8 color
 );

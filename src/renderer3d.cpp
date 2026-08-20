@@ -53,23 +53,34 @@ static bool isBackFace(
     return cross <= 0.0f;
 }
 
-// 色を暗くする
-static uint32_t shadeColor(
-    uint32_t color,
+static Color8 shadeColor(
+    uint8_t r,
+    uint8_t g,
+    uint8_t b,
     uint8_t light)
 {
-    uint32_t r = (color >> 16) & 0xFF;
-    uint32_t g = (color >> 8)  & 0xFF;
-    uint32_t b =  color        & 0xFF;
+    r = static_cast<uint8_t>(
+        (
+            static_cast<uint16_t>(r) *
+            light
+        ) / 255
+    );
 
-    r = (r * light) / 255;
-    g = (g * light) / 255;
-    b = (b * light) / 255;
+    g = static_cast<uint8_t>(
+        (
+            static_cast<uint16_t>(g) *
+            light
+        ) / 255
+    );
 
-    return
-        (r << 16) |
-        (g << 8)  |
-        b;
+    b = static_cast<uint8_t>(
+        (
+            static_cast<uint16_t>(b) *
+            light
+        ) / 255
+    );
+
+    return rgb332(r, g, b);
 }
 
 // 透視投影
@@ -126,7 +137,7 @@ RenderStats renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
     const RenderSettings& settings,
-    uint32_t* framebuffer)
+    Color8* framebuffer)
 {
     RenderStats stats{};
     RasterStats rasterStats{};
@@ -299,30 +310,44 @@ RenderStats renderVoxelWorld(
 
                             ++stats.facesRendered;
 
-                            uint32_t color;
+                            uint8_t r;
+                            uint8_t g;
+                            uint8_t b;
 
                             switch (block) {
+
                             case BlockType::Grass:
-                                color = 0x40A040;
+                                r = 0x40;
+                                g = 0xA0;
+                                b = 0x40;
                                 break;
 
                             case BlockType::Dirt:
-                                color = 0x805020;
+                                r = 0x80;
+                                g = 0x50;
+                                b = 0x20;
                                 break;
 
                             case BlockType::Stone:
-                                color = 0x808080;
+                                r = 0x80;
+                                g = 0x80;
+                                b = 0x80;
                                 break;
 
                             default:
-                                color = 0xFFFFFF;
+                                r = 0xFF;
+                                g = 0xFF;
+                                b = 0xFF;
                                 break;
                             }
 
-                            color = shadeColor(
-                                color,
-                                face.light
-                            );
+                            Color8 color =
+                                shadeColor(
+                                    r,
+                                    g,
+                                    b,
+                                    face.light
+                                );
 
                             // 四角形を2枚の三角形として塗る
                             drawTriangleDepth(

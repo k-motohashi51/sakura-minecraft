@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "color8.hpp"
 #include "game.hpp"
 #include "sdl_input.hpp"
 #include "benchmark_logger.hpp"
@@ -10,7 +11,15 @@
 constexpr int WIDTH  = GAME_WIDTH;
 constexpr int HEIGHT = GAME_HEIGHT;
 
-static uint32_t framebuffer[WIDTH * HEIGHT];
+static Color8 framebuffer[
+    WIDTH * HEIGHT
+];
+
+// SDL表示専用。
+// GR-SAKURAには存在しないバッファ。
+static uint32_t displayBuffer[
+    WIDTH * HEIGHT
+];
 
 int main()
 {
@@ -175,11 +184,24 @@ int main()
             renderStats
         );
 
+        // 8bit RGB332 framebuffer
+        //     ↓
+        // SDL用 XRGB8888
+        for (int i = 0;
+            i < WIDTH * HEIGHT;
+            ++i) {
+
+            displayBuffer[i] =
+                color8ToRgb888(
+                    framebuffer[i]
+                );
+        }
+
         // framebuffer → SDL Texture
         SDL_UpdateTexture(
             texture,
             nullptr,
-            framebuffer,
+            displayBuffer,
             WIDTH * sizeof(uint32_t)
         );
 

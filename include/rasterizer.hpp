@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include "color8.hpp"
 
 struct ProjectedVertex
 {
@@ -19,10 +19,10 @@ struct RasterStats
 void clearDepthBuffer();
 
 void drawTriangleDepth(
-    uint32_t* framebuffer,
+    Color8* framebuffer,
     const ProjectedVertex& v0,
     const ProjectedVertex& v1,
     const ProjectedVertex& v2,
-    uint32_t color,
+    Color8 color,
     RasterStats& stats
 );
