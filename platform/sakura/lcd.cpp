@@ -8,6 +8,66 @@
 #define TFT_DC    9
 #define TFT_RST   8
 
+static constexpr uint16_t
+RSPI_SPB_MASK = 0x0F00u;
+
+static constexpr uint16_t
+RSPI_SPB_8BIT = 0x0700u;
+
+static constexpr uint16_t
+RSPI_SPB_32BIT = 0x0200u;
+
+
+static void rspiSetDataLength(
+    uint16_t spb)
+{
+    RSPI0.SPCR.BIT.SPE = 0;
+
+    RSPI0.SPCMD0.WORD =
+        static_cast<uint16_t>(
+            (RSPI0.SPCMD0.WORD &
+             ~RSPI_SPB_MASK) |
+            spb
+        );
+
+    RSPI0.SPCR.BIT.SPE = 1;
+}
+
+
+static inline void rspiTransfer32(
+    uint32_t data)
+{
+    st_rspi_spsr spsr;
+
+    spsr.BYTE =
+        RSPI0.SPSR.BYTE;
+
+    if (spsr.BIT.OVRF == 1) {
+
+        spsr.BIT.OVRF = 0;
+        spsr.BIT.b7 = 1;
+        spsr.BIT.b5 = 1;
+
+        RSPI0.SPSR.BYTE =
+            spsr.BYTE;
+    }
+
+    RSPI0.SPDR.LONG =
+        data;
+
+    while (
+        ICU.IR[39].BIT.IR == 0
+    ) {
+    }
+
+    ICU.IR[39].BIT.IR = 0;
+
+    volatile uint32_t received =
+        RSPI0.SPDR.LONG;
+
+    (void)received;
+}
+
 static void tftCommand(uint8_t command)
 {
     digitalWrite(TFT_DC, LOW);
@@ -178,46 +238,60 @@ void lcdPresentFramebuffer2x(
     digitalWrite(TFT_DC, HIGH);
     digitalWrite(TFT_CS, LOW);
 
-    for (int y = 0; y < GAME_HEIGHT; ++y) {
+    // 1回のRSPI転送を
+    // 8bit -> 32bitへ変更
+    rspiSetDataLength(
+        RSPI_SPB_32BIT
+    );
+
+    for (int y = 0;
+        y < GAME_HEIGHT;
+        ++y) {
 
         const Color8* row =
             &framebuffer[
                 y * GAME_WIDTH
             ];
 
-        // 縦方向2倍
+        // 縦2倍
         for (int repeatY = 0;
-             repeatY < 2;
-             ++repeatY) {
+            repeatY < 2;
+            ++repeatY) {
 
             for (int x = 0;
-                 x < GAME_WIDTH;
-                 ++x) {
+                x < GAME_WIDTH;
+                ++x) {
 
-                uint16_t color =
+                const uint16_t color =
                     color8ToRgb565(
                         row[x]
                     );
 
-                uint8_t highByte =
-                    static_cast<uint8_t>(
-                        color >> 8
+                // RGB565を横に2ピクセル並べる
+                //
+                // [HIGH LOW][HIGH LOW]
+                //
+                const uint32_t packed =
+                    (
+                        static_cast<uint32_t>(
+                            color
+                        ) << 16
+                    ) |
+                    static_cast<uint32_t>(
+                        color
                     );
 
-                uint8_t lowByte =
-                    static_cast<uint8_t>(
-                        color & 0xFF
-                    );
-
-                // 横方向2倍
-                SPI.transfer(highByte);
-                SPI.transfer(lowByte);
-
-                SPI.transfer(highByte);
-                SPI.transfer(lowByte);
+                rspiTransfer32(
+                    packed
+                );
             }
         }
     }
 
     digitalWrite(TFT_CS, HIGH);
+
+    // command送信用に8bitへ戻す
+    rspiSetDataLength(
+        RSPI_SPB_8BIT
+    );
 }
