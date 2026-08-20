@@ -43,10 +43,16 @@ add_executable(gamepad_test
     platform/pc/sdl_input.cpp
 )
 
-target_include_directories(gamepad_test PRIVATE
+# Xbox Controller -> GR-SAKURA USB CDC bridge
+add_executable(controller_bridge
+    platform/pc/controller_bridge.cpp
+    platform/pc/sdl_input.cpp
+)
+
+target_include_directories(controller_bridge PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(gamepad_test PRIVATE
+target_link_libraries(controller_bridge PRIVATE
     SDL3::SDL3
 )
