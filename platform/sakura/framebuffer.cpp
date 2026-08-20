@@ -122,4 +122,51 @@ void drawFramebufferTestPattern()
         GAME_HEIGHT - 1,
         COLOR_BLACK
     );
+
+    // 文字描画確認用の黒背景
+    drawRect(
+        framebuffer,
+        4,
+        4,
+        75,
+        11,
+        COLOR_BLACK
+    );
+
+    drawText(
+        framebuffer,
+        7,
+        6,
+        "GR-SAKURA",
+        COLOR_WHITE
+    );
+
+    // 塗りつぶし三角形
+    drawTriangle(
+        framebuffer,
+        125,
+        8,
+        153,
+        8,
+        139,
+        32,
+        COLOR_YELLOW
+    );
+
+    drawRect(
+        framebuffer,
+        4,
+        GAME_HEIGHT - 15,
+        58,
+        11,
+        COLOR_BLACK
+    );
+
+    drawText(
+        framebuffer,
+        7,
+        GAME_HEIGHT - 13,
+        "160X120",
+        COLOR_WHITE
+    );
 }
