@@ -19,3 +19,10 @@ Thumbs.db
 *.log
 *.tmp
 *~
+
+# e2 studio / GR-SAKURA build output
+/platform/sakura/ReleaseBin/
+/platform/sakura/HardwareDebug/
+
+# Eclipse/e2 studio workspace metadata
+.metadata/
