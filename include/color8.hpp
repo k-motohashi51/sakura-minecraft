@@ -66,6 +66,45 @@ constexpr uint32_t color8ToRgb888(Color8 color)
         static_cast<uint32_t>(b);
 }
 
+// RGB332 → RGB565
+constexpr uint16_t color8ToRgb565(Color8 color)
+{
+    uint16_t r3 =
+        static_cast<uint16_t>(
+            (color >> 5) & 0x07
+        );
+
+    uint16_t g3 =
+        static_cast<uint16_t>(
+            (color >> 2) & 0x07
+        );
+
+    uint16_t b2 =
+        static_cast<uint16_t>(
+            color & 0x03
+        );
+
+    // bit replication
+    uint16_t r5 =
+        (r3 << 2) |
+        (r3 >> 1);
+
+    uint16_t g6 =
+        (g3 << 3) |
+        g3;
+
+    uint16_t b5 =
+        (b2 << 3) |
+        (b2 << 1) |
+        (b2 >> 1);
+
+    return static_cast<uint16_t>(
+        (r5 << 11) |
+        (g6 << 5) |
+        b5
+    );
+}
+
 constexpr Color8 COLOR8_BACKGROUND =
     rgb332(0x20, 0x20, 0x20);
 
@@ -74,3 +113,27 @@ constexpr Color8 COLOR8_WHITE =
 
 constexpr Color8 COLOR8_YELLOW =
     rgb332(0xFF, 0xFF, 0x00);
+
+constexpr Color8 COLOR8_BLACK =
+    rgb332(0x00, 0x00, 0x00);
+
+constexpr Color8 COLOR8_DARK_GRAY =
+    rgb332(0x40, 0x40, 0x40);
+
+constexpr Color8 COLOR8_RED =
+    rgb332(0xFF, 0x00, 0x00);
+
+constexpr Color8 COLOR8_GREEN =
+    rgb332(0x00, 0xFF, 0x00);
+
+constexpr Color8 COLOR8_BLUE =
+    rgb332(0x00, 0x00, 0xFF);
+
+constexpr Color8 COLOR8_CYAN =
+    rgb332(0x00, 0xFF, 0xFF);
+
+constexpr Color8 COLOR8_MAGENTA =
+    rgb332(0xFF, 0x00, 0xFF);
+
+constexpr Color8 COLOR8_GRAY =
+    rgb332(0x80, 0x80, 0x80);

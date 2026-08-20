@@ -1,51 +1,28 @@
 #include "framebuffer.hpp"
 #include "graphics.hpp"
 
-uint8_t framebuffer[
+
+Color8 framebuffer[
     GAME_WIDTH * GAME_HEIGHT
 ];
-
-const uint16_t FRAMEBUFFER_PALETTE[16] =
-{
-    0x0000, // Black
-    0x4208, // Dark gray
-    0xFFFF, // White
-
-    0xF800, // Red
-    0x07E0, // Green
-    0x001F, // Blue
-
-    0xFFE0, // Yellow
-    0x07FF, // Cyan
-    0xF81F, // Magenta
-
-    0x7BEF, // Gray
-
-    0x0000,
-    0x0000,
-    0x0000,
-    0x0000,
-    0x0000,
-    0x0000
-};
 
 void drawFramebufferTestPattern()
 {
     clearScreen(
         framebuffer,
-        COLOR_BLACK
+        COLOR8_BLACK
     );
 
-    static const uint8_t barColors[8] =
+    static const Color8 barColors[8] =
     {
-        COLOR_RED,
-        COLOR_GREEN,
-        COLOR_BLUE,
-        COLOR_YELLOW,
-        COLOR_CYAN,
-        COLOR_MAGENTA,
-        COLOR_WHITE,
-        COLOR_DARK_GRAY
+        COLOR8_RED,
+        COLOR8_GREEN,
+        COLOR8_BLUE,
+        COLOR8_YELLOW,
+        COLOR8_CYAN,
+        COLOR8_MAGENTA,
+        COLOR8_WHITE,
+        COLOR8_DARK_GRAY
     };
 
     constexpr int BAR_COUNT = 8;
@@ -71,7 +48,7 @@ void drawFramebufferTestPattern()
         0,
         GAME_WIDTH - 1,
         0,
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 
     drawLine(
@@ -80,7 +57,7 @@ void drawFramebufferTestPattern()
         GAME_HEIGHT - 1,
         GAME_WIDTH - 1,
         GAME_HEIGHT - 1,
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 
     drawLine(
@@ -89,7 +66,7 @@ void drawFramebufferTestPattern()
         0,
         0,
         GAME_HEIGHT - 1,
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 
     drawLine(
@@ -98,7 +75,7 @@ void drawFramebufferTestPattern()
         0,
         GAME_WIDTH - 1,
         GAME_HEIGHT - 1,
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 
     // 中央の黒い十字
@@ -111,7 +88,7 @@ void drawFramebufferTestPattern()
         centerY,
         GAME_WIDTH - 1,
         centerY,
-        COLOR_BLACK
+        COLOR8_BLACK
     );
 
     drawLine(
@@ -120,7 +97,7 @@ void drawFramebufferTestPattern()
         0,
         centerX,
         GAME_HEIGHT - 1,
-        COLOR_BLACK
+        COLOR8_BLACK
     );
 
     // 文字描画確認用の黒背景
@@ -130,7 +107,7 @@ void drawFramebufferTestPattern()
         4,
         75,
         11,
-        COLOR_BLACK
+        COLOR8_BLACK
     );
 
     drawText(
@@ -138,7 +115,7 @@ void drawFramebufferTestPattern()
         7,
         6,
         "GR-SAKURA",
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 
     // 塗りつぶし三角形
@@ -150,7 +127,7 @@ void drawFramebufferTestPattern()
         8,
         139,
         32,
-        COLOR_YELLOW
+        COLOR8_YELLOW
     );
 
     drawRect(
@@ -159,7 +136,7 @@ void drawFramebufferTestPattern()
         GAME_HEIGHT - 15,
         58,
         11,
-        COLOR_BLACK
+        COLOR8_BLACK
     );
 
     drawText(
@@ -167,6 +144,6 @@ void drawFramebufferTestPattern()
         7,
         GAME_HEIGHT - 13,
         "160X120",
-        COLOR_WHITE
+        COLOR8_WHITE
     );
 }

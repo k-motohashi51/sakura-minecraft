@@ -11,8 +11,7 @@ void setup()
     drawFramebufferTestPattern();
 
     lcdPresentFramebuffer2x(
-        framebuffer,
-        FRAMEBUFFER_PALETTE
+        framebuffer
     );
 }
 

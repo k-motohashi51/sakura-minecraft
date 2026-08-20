@@ -9,8 +9,8 @@ static int absInt(int value)
 }
 
 void clearScreen(
-    uint8_t* framebuffer,
-    uint8_t color)
+    Color8* framebuffer,
+    Color8 color)
 {
     for (int i = 0;
          i < GAME_WIDTH * GAME_HEIGHT;
@@ -21,10 +21,10 @@ void clearScreen(
 }
 
 void drawPixel(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
-    uint8_t color)
+    Color8 color)
 {
     if (x < 0 || x >= GAME_WIDTH ||
         y < 0 || y >= GAME_HEIGHT) {
@@ -38,12 +38,12 @@ void drawPixel(
 }
 
 void drawRect(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     int width,
     int height,
-    uint8_t color)
+    Color8 color)
 {
     for (int py = 0; py < height; ++py) {
         for (int px = 0; px < width; ++px) {
@@ -59,12 +59,12 @@ void drawRect(
 }
 
 void drawLine(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x0,
     int y0,
     int x1,
     int y1,
-    uint8_t color)
+    Color8 color)
 {
     int dx = absInt(x1 - x0);
     int sx = x0 < x1 ? 1 : -1;
@@ -153,14 +153,14 @@ static int edgeFunction(
 }
 
 void drawTriangle(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x0,
     int y0,
     int x1,
     int y1,
     int x2,
     int y2,
-    uint8_t color)
+    Color8 color)
 {
     int minX = min3(x0, x1, x2);
     int maxX = max3(x0, x1, x2);
@@ -348,11 +348,11 @@ static const uint8_t* getGlyph(char c)
 }
 
 void drawChar(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     char c,
-    uint8_t color)
+    Color8 color)
 {
     const uint8_t* glyph =
         getGlyph(c);
@@ -384,11 +384,11 @@ void drawChar(
 }
 
 void drawText(
-    uint8_t* framebuffer,
+    Color8* framebuffer,
     int x,
     int y,
     const char* text,
-    uint8_t color)
+    Color8 color)
 {
     while (*text != '\0') {
 

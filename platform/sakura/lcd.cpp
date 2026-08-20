@@ -159,8 +159,7 @@ void lcdInit()
 }
 
 void lcdPresentFramebuffer2x(
-    const uint8_t* framebuffer,
-    const uint16_t* palette)
+    const Color8* framebuffer)
 {
     // 160x120
     //   ↓ 2倍
@@ -177,7 +176,7 @@ void lcdPresentFramebuffer2x(
 
     for (int y = 0; y < GAME_HEIGHT; ++y) {
 
-        const uint8_t* row =
+        const Color8* row =
             &framebuffer[
                 y * GAME_WIDTH
             ];
@@ -191,13 +190,10 @@ void lcdPresentFramebuffer2x(
                  x < GAME_WIDTH;
                  ++x) {
 
-                uint8_t paletteIndex =
-                    row[x] & 0x0F;
-
                 uint16_t color =
-                    palette[
-                        paletteIndex
-                    ];
+                    color8ToRgb565(
+                        row[x]
+                    );
 
                 uint8_t highByte =
                     static_cast<uint8_t>(
