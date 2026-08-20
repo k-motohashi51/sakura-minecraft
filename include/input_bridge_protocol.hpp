@@ -6,13 +6,40 @@ constexpr uint8_t INPUT_BRIDGE_MAGIC =
     0xA5u;
 
 constexpr uint8_t INPUT_BRIDGE_VERSION =
-    0x01u;
+    0x02u;
 
 constexpr uint8_t INPUT_BRIDGE_PACKET_SIZE =
-    8u;
+    9u;
 
-constexpr uint8_t INPUT_BRIDGE_FLAG_JUMP =
+
+// button bits
+constexpr uint16_t INPUT_BRIDGE_BUTTON_JUMP =
     1u << 0;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_DESCEND =
+    1u << 1;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_INVENTORY =
+    1u << 2;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_TOGGLE_MODE =
+    1u << 3;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_PLACE =
+    1u << 4;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_BREAK =
+    1u << 5;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_RD_DOWN =
+    1u << 6;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_RD_UP =
+    1u << 7;
+
+constexpr uint16_t INPUT_BRIDGE_BUTTON_BENCHMARK =
+    1u << 8;
+
 
 inline uint8_t inputBridgeChecksum(
     const uint8_t* packet)
@@ -27,4 +54,16 @@ inline uint8_t inputBridgeChecksum(
     }
 
     return checksum;
+}
+
+
+inline uint16_t inputBridgeButtons(
+    const uint8_t* packet)
+{
+    return
+        static_cast<uint16_t>(packet[6]) |
+        (
+            static_cast<uint16_t>(packet[7])
+            << 8
+        );
 }

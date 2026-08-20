@@ -256,12 +256,64 @@ int main(
                 input.lookY
             );
 
+        uint16_t buttons = 0;
+
         if (input.jump) {
-            packet[6] |=
-                INPUT_BRIDGE_FLAG_JUMP;
+            buttons |=
+                INPUT_BRIDGE_BUTTON_JUMP;
         }
 
+        if (input.descend) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_DESCEND;
+        }
+
+        if (input.inventory) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_INVENTORY;
+        }
+
+        if (input.toggleMode) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_TOGGLE_MODE;
+        }
+
+        if (input.placeBlock) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_PLACE;
+        }
+
+        if (input.breakBlock) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_BREAK;
+        }
+
+        if (input.renderDistanceDown) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_RD_DOWN;
+        }
+
+        if (input.renderDistanceUp) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_RD_UP;
+        }
+
+        if (input.toggleBenchmark) {
+            buttons |=
+                INPUT_BRIDGE_BUTTON_BENCHMARK;
+        }
+
+        packet[6] =
+            static_cast<uint8_t>(
+                buttons & 0xFFu
+            );
+
         packet[7] =
+            static_cast<uint8_t>(
+                (buttons >> 8) & 0xFFu
+            );
+
+        packet[8] =
             inputBridgeChecksum(
                 packet
             );
