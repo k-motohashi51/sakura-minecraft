@@ -5,6 +5,7 @@
 #include "lcd.hpp"
 #include "renderer3d.hpp"
 #include "world.hpp"
+#include "sakura_input.hpp"
 
 
 static World world;
@@ -28,6 +29,8 @@ static unsigned long previousMs = 0;
 void setup()
 {
     lcdInit();
+
+    sakuraInputInit();
 
     generateWorld(
         world
@@ -56,10 +59,32 @@ void loop()
         deltaTime = 0.25f;
     }
 
-    // 自動でゆっくり回転
+    GamepadState input =
+        readSakuraInput();
+
+    constexpr float LOOK_SPEED =
+        2.0f;
+
+    constexpr float MAX_PITCH =
+        1.3f;
+
     camera.yaw +=
-        0.5f *
+        input.lookX *
+        LOOK_SPEED *
         deltaTime;
+
+    camera.pitch -=
+        input.lookY *
+        LOOK_SPEED *
+        deltaTime;
+
+    if (camera.pitch > MAX_PITCH) {
+        camera.pitch = MAX_PITCH;
+    }
+
+    if (camera.pitch < -MAX_PITCH) {
+        camera.pitch = -MAX_PITCH;
+    }
 
     if (camera.yaw >= TWO_PI) {
         camera.yaw -= TWO_PI;
