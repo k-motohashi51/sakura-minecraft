@@ -150,8 +150,12 @@ void lcdInit()
 
     SPI.begin();
 
-    // GR-SAKURA: 約6MHz
-    SPI.setClockDivider(SPI_CLOCK_DIV8);
+    // // GR-SAKURA: 約6MHz
+    // SPI.setClockDivider(SPI_CLOCK_DIV8);
+    // // GR-SAKURA: 約12MHz
+    // SPI.setClockDivider(SPI_CLOCK_DIV4);
+    // GR-SAKURA: 約24MHz
+    SPI.setClockDivider(SPI_CLOCK_DIV2);
     SPI.setBitOrder(MSBFIRST);
     SPI.setDataMode(SPI_MODE0);
 
