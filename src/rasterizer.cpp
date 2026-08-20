@@ -416,12 +416,13 @@ void drawTriangleDepth(
                         currentInvZ *
                         DEPTH_SCALE;
 
-                    scaledDepth =
-                        std::clamp(
-                            scaledDepth,
-                            0.0f,
-                            65535.0f
-                        );
+                    if (scaledDepth < 0.0f) {
+                        scaledDepth = 0.0f;
+                    }
+
+                    if (scaledDepth > 65535.0f) {
+                        scaledDepth = 65535.0f;
+                    }
 
                     uint16_t newDepth =
                         static_cast<uint16_t>(
