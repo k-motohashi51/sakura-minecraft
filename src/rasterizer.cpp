@@ -4,6 +4,10 @@
 #include "rasterizer.hpp"
 #include "config.hpp"
 
+#ifndef RASTERIZER_ENABLE_STATS
+#define RASTERIZER_ENABLE_STATS 1
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -86,6 +90,11 @@ void drawTriangleDepth(
     Color8 color,
     RasterStats& stats)
 {
+
+#if !RASTERIZER_ENABLE_STATS
+    (void)stats;
+#endif
+
     constexpr float SCANLINE_EPSILON = 0.001f;
 
     int minX = static_cast<int>(
@@ -208,8 +217,8 @@ void drawTriangleDepth(
     float stepY1 = v2.x - v0.x;
     float stepY2 = v0.x - v1.x;
 
-constexpr float DEPTH_SCALE =
-    6553.5f;
+    constexpr float DEPTH_SCALE =
+        6553.5f;
 
     // 16bit depth値へのスケールを
     // 三角形ごとに先に掛けておく
@@ -407,13 +416,17 @@ constexpr float DEPTH_SCALE =
                     x < spanEndX;
                     ++x) {
 
-                    ++stats.pixelsTested;
+#if RASTERIZER_ENABLE_STATS
+    ++stats.pixelsTested;
+#endif
 
                     float currentDepth =
                         depth;
 
-                    // trim済みspanはすべてtriangle内部として扱う
-                    ++stats.pixelsInside;
+#if RASTERIZER_ENABLE_STATS
+    // trim済みspanはすべてtriangle内部として扱う
+    ++stats.pixelsInside;
+#endif
 
                     // 次のX pixel
                     depth += stepDepthX;
@@ -431,7 +444,9 @@ constexpr float DEPTH_SCALE =
                         continue;
                     }
 
-                    ++stats.pixelsDepthPassed;
+#if RASTERIZER_ENABLE_STATS
+    ++stats.pixelsDepthPassed;
+#endif
 
                     depthBuffer[index] =
                         newDepth;
