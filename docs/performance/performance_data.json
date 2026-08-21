@@ -218,6 +218,12 @@
       "value": "RD0 1 / RD1 3 / RD2 7 ms",
       "decision": "edge slope除算は主因ではない",
       "note": "Depth setup OFF + Scanline OFFの値から変化なし"
+    },
+    {
+      "name": "Call only診断",
+      "value": "RD0 1 / RD1 2 / RD2 5",
+      "decision": "renderer側処理を含むため純粋なcall overheadではない",
+      "note": "次は1つのblock faceを「2 triangle」ではなく「1 quad」として直接ラスタライズする"
     }
   ],
   "attempts": [

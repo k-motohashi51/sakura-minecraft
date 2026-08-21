@@ -37,6 +37,10 @@ static volatile float rasterizerSetupDiagnosticSink = 0.0f;
 #define RASTERIZER_SKIP_SLOPE_SETUP 0
 #endif
 
+#ifndef RASTERIZER_SKIP_ALL_SETUP
+#define RASTERIZER_SKIP_ALL_SETUP 0
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -147,6 +151,19 @@ void drawTriangleDepth(
     Color8 color,
     RasterStats& stats)
 {
+
+#if RASTERIZER_SKIP_ALL_SETUP
+
+    (void)framebuffer;
+    (void)v0;
+    (void)v1;
+    (void)v2;
+    (void)color;
+    (void)stats;
+
+    return;
+
+#endif
 
 #if !RASTERIZER_ENABLE_STATS
     (void)stats;

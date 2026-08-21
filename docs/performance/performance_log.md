@@ -145,6 +145,7 @@ Rasterizer bounding box省略
 | scanline loop自体を丸ごと飛ばし、triangle setupだけ実行する診断 | RD0 1ms / RD1 4ms / RD2 8ms | 継続 | 残り時間の中心は triangle setup と判明したのでそこからさらに分離する |
 | edge slope setup vs depth plane setup | RD0 1ms / RD1 3ms / RD2 7ms | 済 | Depth plane setupはRD1/RD2で約1ms→残っているsetupコストの大部分は別の場所でdepth plane setupは主因ではない |
 | Rasterizer slope setup OFF診断 | RD0 1 / RD1 3 / RD2 7 ms | edge slope除算は主因ではない | Depth setup OFF + Scanline OFFの値から変化なし |
+| Call only診断 | RD0 1 / RD1 2 / RD2 5 | renderer側処理を含むため純粋なcall overheadではない | 次は1つのblock faceを「2 triangle」ではなく「1 quad」として直接ラスタライズする |
 
 ## 測定値を追加する方法
 
