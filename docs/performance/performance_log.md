@@ -137,6 +137,7 @@ Scanline Y範囲・edge切替最適化
 | Z-buffer clear | 130-132 us | 最適化対象外 | RD1のRに対して1%未満 |
 | 静的RAM | 約75,160-75,232 bytes (約57.4%) | 継続監視 | World + framebuffer + 16bit depth bufferを含む基準 |
 | Rasterizer OFF診断 | RD0 0ms / RD1 0ms / RD2 1ms | Rasterizerを次の主対象とする | 通常4/13/21msに対し、drawTriangleDepthを省略するとほぼ0ms |
+| Pixel loop OFF診断 | RD0 1ms / RD1 5ms / RD2 9ms | 継続 | まだボトルネックの主成分はscanline/setup側なのでそこを責める |
 
 ## 測定値を追加する方法
 

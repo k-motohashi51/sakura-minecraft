@@ -184,6 +184,12 @@
       "value": "RD0 0ms / RD1 0ms / RD2 1ms",
       "decision": "Rasterizerを次の主対象とする",
       "note": "通常4/13/21msに対し、drawTriangleDepthを省略するとほぼ0ms"
+    },
+    {
+      "name": "Pixel loop OFF診断",
+      "value": "RD0 1ms / RD1 5ms / RD2 9ms",
+      "decision": "継続",
+      "note": "まだボトルネックの主成分はscanline/setup側なのでそこを責める"
     }
   ],
   "attempts": [
