@@ -7,6 +7,10 @@
 #include "renderer3d.hpp"
 #include "rasterizer.hpp"
 
+#ifndef RENDERER_ENABLE_STATS
+#define RENDERER_ENABLE_STATS 1
+#endif
+
 static const Vec3 cubeVertices[8] =
 {
     {-0.5f, -0.5f, -0.5f},
@@ -376,8 +380,9 @@ RenderStats renderVoxelWorld(
                 continue;
             }
 
-
+#if RENDERER_ENABLE_STATS
             ++stats.chunksRendered;
+#endif
 
             const Chunk& chunk =
                 world.chunks[
@@ -392,8 +397,9 @@ RenderStats renderVoxelWorld(
                         int x = baseX + localX;
                         int z = baseZ + localZ;
 
-                        
+#if RENDERER_ENABLE_STATS  
                         ++stats.blocksTested;
+#endif
 
                         BlockType block =
                             getChunkBlock(chunk, localX, y, localZ);
@@ -402,7 +408,9 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
+#if RENDERER_ENABLE_STATS
                         ++stats.solidBlocks;
+#endif
 
                         uint8_t visibleFaces =
                             getChunkVisibleFaces(
@@ -412,7 +420,9 @@ RenderStats renderVoxelWorld(
                                 localZ
                             );
 
+#if RENDERER_ENABLE_STATS
                         stats.facesTested += 6;
+#endif
 
                         if (visibleFaces == 0) {
                             continue;
@@ -463,7 +473,9 @@ RenderStats renderVoxelWorld(
                                 continue;
                             }
 
+#if RENDERER_ENABLE_STATS
                             ++stats.exposedFaces;
+#endif
 
                             // 投影する前に裏面を除去する
                             if (!isFaceFacingCamera(
@@ -507,7 +519,9 @@ RenderStats renderVoxelWorld(
                                 continue;
                             }
 
+#if RENDERER_ENABLE_STATS
                             ++stats.facesRendered;
+#endif
 
                             uint8_t r;
                             uint8_t g;
@@ -558,7 +572,9 @@ RenderStats renderVoxelWorld(
                                 rasterStats
                             );
 
+#if RENDERER_ENABLE_STATS
                             ++stats.trianglesRendered;
+#endif
 
                             drawTriangleDepth(
                                 framebuffer,
@@ -569,7 +585,9 @@ RenderStats renderVoxelWorld(
                                 rasterStats
                             );
 
+#if RENDERER_ENABLE_STATS
                             ++stats.trianglesRendered;
+#endif
                         }
                     }
                 }
@@ -577,9 +595,11 @@ RenderStats renderVoxelWorld(
         }
     }
 
+#if RENDERER_ENABLE_STATS
     stats.pixelsTested = rasterStats.pixelsTested;
     stats.pixelsInside = rasterStats.pixelsInside;
     stats.pixelsDepthPassed = rasterStats.pixelsDepthPassed;
+#endif
 
     return stats;
 }
