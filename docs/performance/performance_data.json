@@ -304,6 +304,12 @@
       "value": "RD0 1 / RD1 2 / RD2 5",
       "decision": "renderer側処理を含むため純粋なcall overheadではない",
       "note": "次は1つのblock faceを「2 triangle」ではなく「1 quad」として直接ラスタライズする"
+    },
+    {
+      "name": "renderer/rasterizer cleanup後確認",
+      "value": "RD0 2 / RD1 4 / RD2 6, RD1回転 3~6",
+      "decision": "問題なし",
+      "note": "性能差なし"
     }
   ],
   "attempts": [
