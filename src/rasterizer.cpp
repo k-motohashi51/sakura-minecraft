@@ -5,6 +5,7 @@
 #include "rasterizer.hpp"
 #include "config.hpp"
 
+
 #ifndef RASTERIZER_ENABLE_STATS
 #define RASTERIZER_ENABLE_STATS 1
 #endif
@@ -13,6 +14,9 @@
 #define RASTERIZER_TRIM_SPAN_EDGES 1
 #endif
 
+
+static constexpr float SCANLINE_EPSILON = 0.001f;
+static constexpr float DEPTH_SCALE = 6553.5f;
 
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
@@ -231,8 +235,6 @@ void drawTriangleDepth(
     (void)stats;
 #endif
 
-    constexpr float SCANLINE_EPSILON = 0.001f;
-
 #if RASTERIZER_TRIM_SPAN_EDGES
 
     const float minXF =
@@ -403,9 +405,6 @@ void drawTriangleDepth(
     // edgeFunction() のareaは通常のdetと符号が逆
     const float invDet =
         -invArea;
-
-    constexpr float DEPTH_SCALE =
-        6553.5f;
 
     const float dx1 =
         v1.x - v0.x;
@@ -847,16 +846,10 @@ void drawQuadDepth(
     Color8 color,
     RasterStats& stats)
 {
+
 #if !RASTERIZER_ENABLE_STATS
     (void)stats;
 #endif
-
-    constexpr float SCANLINE_EPSILON =
-        0.001f;
-
-    constexpr float DEPTH_SCALE =
-        6553.5f;
-
 
     // rendererからは四角形の周回順で渡される
     const ProjectedVertex* vertices[4] =
