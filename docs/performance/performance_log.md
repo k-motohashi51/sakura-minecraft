@@ -171,6 +171,7 @@ Y face early culling
 | Top-face run X/Z方向切替 | RD0 2, RD1 5, RD2 8を維持; 回転max 8->7 | 採用 |
 | Merged top-face block early skip | RD1 5->4, RD2 8->7; 回転 3-7維持 | 採用 |
 | 6-direction early face camera culling | RD0 2, RD1 4, RD2 6; 回転 3-6で変化なし | 不採用 |
+| LCD RGB332→RGB565 packed LUT | 58ms -> 58ms（実測差なし） | 不採用 |
 
 ## 補助計測
 
