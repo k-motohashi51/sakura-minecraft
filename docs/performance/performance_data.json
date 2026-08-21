@@ -114,6 +114,16 @@
       "rotate_max": 17,
       "status": "不採用",
       "note": "実測差なし。テーブル初期化が増えるため戻す判断"
+    },
+    {
+      "stage": "Visible block X mask",
+      "rd0": 4,
+      "rd1": 13,
+      "rd2": 21,
+      "rotate_min": 6,
+      "rotate_max": 17,
+      "status": "不採用",
+      "note": "visibleFaces != 0 のxをrow mask化したが実測差なし。RAM増加もあるため戻す"
     }
   ],
   "micro_measurements": [
@@ -143,9 +153,10 @@
     {"name": "Chunk frustum culling", "result": "RD2 24->23; 回転min 8->6", "decision": "採用"},
     {"name": "Chunk配列直接アクセス", "result": "RD1 14->13, RD2 23->21; 回転max 18->17", "decision": "採用"},
     {"name": "投影頂点キャッシュ", "result": "RD1 17->18, RD2 33->34", "decision": "不採用"},
-    {"name": "Renderer stats全面無効化", "result": "実測差なし", "decision": "不採用"},
+    {"name": "Renderer stats全面無効化", "result": "実測差なし", "decision": "採用"},
     {"name": "visibleFaces先読み", "result": "実測差なし", "decision": "不採用"},
     {"name": "blockIndex++", "result": "実測差なし", "decision": "差なし"},
-    {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"}
+    {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"},
+    {"name": "Visible block X mask", "result": "実測差なし", "decision": "不採用"}
   ]
 }

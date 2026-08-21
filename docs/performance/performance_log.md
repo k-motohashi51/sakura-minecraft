@@ -50,6 +50,7 @@
 | visibleFaces先読み | 4 | 13 | 21 | 6-17 ms | 不採用 | 実測差なし |
 | blockIndex++ | 4 | 13 | 21 | 6-17 ms | 差なし | 添字乗算を線形カウンタ化。性能差なし。コード簡素化目的なら残してよい |
 | 面色の事前計算 | 4 | 13 | 21 | 6-17 ms | 不採用 | 実測差なし。テーブル初期化が増えるため戻す判断 |
+| Visible block X mask | 4 | 13 | 21 | 6-17 ms | 不採用 | visibleFaces != 0 のxをrow mask化したが実測差なし。RAM増加もあるため戻す |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -84,6 +85,9 @@ blockIndex++
 面色の事前計算
   RD1 13 ms  ████████
   RD2 21 ms  ████████████
+Visible block X mask
+  RD1 13 ms  ████████
+  RD2 21 ms  ████████████
 ```
 
 ## 試した最適化一覧
@@ -102,10 +106,11 @@ blockIndex++
 | Chunk frustum culling | RD2 24->23; 回転min 8->6 | 採用 |
 | Chunk配列直接アクセス | RD1 14->13, RD2 23->21; 回転max 18->17 | 採用 |
 | 投影頂点キャッシュ | RD1 17->18, RD2 33->34 | 不採用 |
-| Renderer stats全面無効化 | 実測差なし | 不採用 |
+| Renderer stats全面無効化 | 実測差なし | 採用 |
 | visibleFaces先読み | 実測差なし | 不採用 |
 | blockIndex++ | 実測差なし | 差なし |
 | 面色の事前計算 | 実測差なし | 不採用 |
+| Visible block X mask | 実測差なし | 不採用 |
 
 ## 補助計測
 
