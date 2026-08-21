@@ -1,22 +1,46 @@
 #pragma once
 
+#include <cstdint>
+
 #include "chunk.hpp"
 #include "color8.hpp"
 
-inline Color8 getBlockBaseColor(BlockType block)
+
+struct BlockBaseRgb
+{
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+};
+
+
+inline BlockBaseRgb getBlockBaseRgb(BlockType block)
 {
     switch (block) {
 
     case BlockType::Grass:
-        return rgb332(0x40, 0xA0, 0x40);
+        return BlockBaseRgb{0x40, 0xA0, 0x40};
 
     case BlockType::Dirt:
-        return rgb332(0x80, 0x50, 0x20);
+        return BlockBaseRgb{0x80, 0x50, 0x20};
 
     case BlockType::Stone:
-        return rgb332(0x80, 0x80, 0x80);
+        return BlockBaseRgb{0x80, 0x80, 0x80};
 
     default:
-        return COLOR8_WHITE;
+        return BlockBaseRgb{0xFF, 0xFF, 0xFF};
     }
+}
+
+
+inline Color8 getBlockBaseColor(BlockType block)
+{
+    const BlockBaseRgb color =
+        getBlockBaseRgb(block);
+
+    return rgb332(
+        color.r,
+        color.g,
+        color.b
+    );
 }

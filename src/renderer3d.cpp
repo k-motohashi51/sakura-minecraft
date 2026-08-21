@@ -6,6 +6,7 @@
 #include "graphics.hpp"
 #include "renderer3d.hpp"
 #include "rasterizer.hpp"
+#include "block_color.hpp"
 
 
 #ifndef RENDERER_ENABLE_STATS
@@ -126,25 +127,10 @@ static Color8 shadeColor(
     return rgb332(r, g, b);
 }
 
-static Color8 getBlockFaceColor(
-    BlockType block,
-    uint8_t light)
+static Color8 getBlockFaceColor(BlockType block, uint8_t light)
 {
-    uint8_t r;
-    uint8_t g;
-    uint8_t b;
-
-    switch (block) {
-
-    case BlockType::Grass:  r = 0x40; g = 0xA0; b = 0x40; break;
-    case BlockType::Dirt:   r = 0x80; g = 0x50; b = 0x20; break;
-    case BlockType::Stone:  r = 0x80; g = 0x80; b = 0x80; break;
-
-    default: r = 0xFF; g = 0xFF; b = 0xFF; break;
-
-    }
-
-    return shadeColor(r, g, b, light);
+    const BlockBaseRgb color = getBlockBaseRgb(block);
+    return shadeColor(color.r, color.g, color.b, light);
 }
 
 // 透視投影
