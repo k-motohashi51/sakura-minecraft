@@ -557,40 +557,48 @@ void drawTriangleDepth(
 
                 #else
 
+                const int startIndex =
+                    y * GAME_WIDTH +
+                    spanBeginX;
+
+                uint16_t* depthPtr =
+                    depthBuffer +
+                    startIndex;
+
+                Color8* framebufferPtr =
+                    framebuffer +
+                    startIndex;
+
                 for (int x = spanBeginX;
                     x < spanEndX;
-                    ++x) {
+                    ++x,
+                    ++depthPtr,
+                    ++framebufferPtr) {
 
-#if RASTERIZER_ENABLE_STATS
+                #if RASTERIZER_ENABLE_STATS
                     ++stats.pixelsTested;
-#endif
+                #endif
 
-                    float currentDepth =
-                        depth;
+                    const uint16_t newDepth =
+                        static_cast<uint16_t>(
+                            depth
+                        );
 
                     depth += stepDepthX;
 
-                    uint16_t newDepth =
-                        static_cast<uint16_t>(
-                            currentDepth
-                        );
-
-                    int index =
-                        y * GAME_WIDTH + x;
-
                     if (newDepth <=
-                        depthBuffer[index]) {
+                        *depthPtr) {
                         continue;
                     }
 
-#if RASTERIZER_ENABLE_STATS
+                #if RASTERIZER_ENABLE_STATS
                     ++stats.pixelsDepthPassed;
-#endif
+                #endif
 
-                    depthBuffer[index] =
+                    *depthPtr =
                         newDepth;
 
-                    framebuffer[index] =
+                    *framebufferPtr =
                         color;
                 }
 
