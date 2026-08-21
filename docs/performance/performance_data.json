@@ -164,6 +164,16 @@
       "rotate_max": 9,
       "status": "採用",
       "note": "有効scanlineだけ走査し、upper/lower short edgeの毎行分岐を削減"
+    },
+    {
+      "stage": "Rasterizer bounding box省略",
+      "rd0": 2,
+      "rd1": 7,
+      "rd2": 12,
+      "rotate_min": 3,
+      "rotate_max": 9,
+      "status": "採用",
+      "note": "trim無効時はtriangle bounding boxを作らず、scanlineを直接画面範囲へclamp"
     }
   ],
   "micro_measurements": [

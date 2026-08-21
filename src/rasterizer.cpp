@@ -142,6 +142,8 @@ void drawTriangleDepth(
 
     constexpr float SCANLINE_EPSILON = 0.001f;
 
+#if RASTERIZER_TRIM_SPAN_EDGES
+
     const float minXF =
         std::min(
             v0.x,
@@ -183,6 +185,8 @@ void drawTriangleDepth(
 
     minY = std::max(minY, 0);
     maxY = std::min(maxY, GAME_HEIGHT - 1);
+
+#endif
 
     ProjectedVertex top = v0;
     ProjectedVertex middle = v1;
@@ -347,6 +351,9 @@ void drawTriangleDepth(
             dx2 * depthDelta1
         ) * invDet;
 
+
+#if RASTERIZER_TRIM_SPAN_EDGES
+
     const int firstY =
         std::max(
             minY,
@@ -363,6 +370,26 @@ void drawTriangleDepth(
             )
         );
 
+#else
+
+    const int firstY =
+        std::max(
+            0,
+            fastCeilToInt(
+                top.y - 0.5f
+            )
+        );
+
+    const int endY =
+        std::min(
+            GAME_HEIGHT,
+            fastCeilToInt(
+                bottom.y - 0.5f
+            )
+        );
+
+#endif
+
     if (firstY >= endY) {
         return;
     }
@@ -372,8 +399,18 @@ void drawTriangleDepth(
             middle.y - 0.5f
         );
 
+#if RASTERIZER_TRIM_SPAN_EDGES
+
     const float startPx =
         static_cast<float>(minX) + 0.5f;
+
+#else
+
+    // Sakuraでは画面左端をdepth平面の基準点にする
+    const float startPx =
+        0.5f;
+
+#endif
 
     const float startPy =
         static_cast<float>(firstY) + 0.5f;
@@ -499,9 +536,35 @@ void drawTriangleDepth(
                 SCANLINE_EPSILON
             );
 
-        spanBeginX = std::max(spanBeginX, minX);
+#if RASTERIZER_TRIM_SPAN_EDGES
 
-        spanEndX = std::min(spanEndX, maxX + 1);
+        spanBeginX =
+            std::max(
+                spanBeginX,
+                minX
+            );
+
+        spanEndX =
+            std::min(
+                spanEndX,
+                maxX + 1
+            );
+
+#else
+
+        spanBeginX =
+            std::max(
+                spanBeginX,
+                0
+            );
+
+        spanEndX =
+            std::min(
+                spanEndX,
+                GAME_WIDTH
+            );
+
+#endif
 
 #if RASTERIZER_TRIM_SPAN_EDGES
 
@@ -596,10 +659,21 @@ void drawTriangleDepth(
 
         if (spanBeginX < spanEndX) {
 
-            float xOffset =
+#if RASTERIZER_TRIM_SPAN_EDGES
+
+            const float xOffset =
                 static_cast<float>(
                     spanBeginX - minX
                 );
+
+#else
+
+            const float xOffset =
+                static_cast<float>(
+                    spanBeginX
+                );
+
+#endif
 
             float depth =
                 rowDepth +
