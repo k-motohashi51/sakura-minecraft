@@ -184,6 +184,16 @@
       "rotate_max": 7,
       "status": "採用",
       "note": "1 block faceを2 triangleではなく1 quadとしてscanline rasterize"
+    },
+    {
+      "stage": "Quad pixel depth固定小数点化",
+      "rd0": 2,
+      "rd1": 6,
+      "rd2": 10,
+      "rotate_min": 3,
+      "rotate_max": 7,
+      "status": "不採用",
+      "note": "pixel loopのdepth補間をQ20.12化したが実測差なし"
     }
   ],
   "micro_measurements": [

@@ -57,6 +57,7 @@
 | Scanline Y範囲・edge切替最適化 | 3 | 8 | 13 | 3-9 ms | 採用 | 有効scanlineだけ走査し、upper/lower short edgeの毎行分岐を削減 |
 | Rasterizer bounding box省略 | 2 | 7 | 12 | 3-9 ms | 採用 | trim無効時はtriangle bounding boxを作らず、scanlineを直接画面範囲へclamp |
 | Quad rasterizer | 2 | 6 | 10 | 3-7 ms | 採用 | 1 block faceを2 triangleではなく1 quadとしてscanline rasterize |
+| Quad pixel depth固定小数点化 | 2 | 6 | 10 | 3-7 ms | 不採用 | pixel loopのdepth補間をQ20.12化したが実測差なし |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -110,6 +111,9 @@ Rasterizer bounding box省略
   RD1  7 ms  ████
   RD2 12 ms  ███████
 Quad rasterizer
+  RD1  6 ms  ████
+  RD2 10 ms  ██████
+Quad pixel depth固定小数点化
   RD1  6 ms  ████
   RD2 10 ms  ██████
 ```
