@@ -449,6 +449,149 @@ static inline int findTopFaceRunEnd(
     return runPosition - 1;
 }
 
+template <bool AlongX>
+static inline void renderTopFaceRun(
+    int baseX,
+    int baseZ,
+    int y,
+    int fixedPosition,
+    int runStart,
+    int runEnd,
+    BlockType block,
+    const Camera3D& camera,
+    float yawCos,
+    float yawSin,
+    float pitchCos,
+    float pitchSin,
+    Color8* framebuffer,
+    RasterStats& rasterStats)
+{
+    const int minLocalX =
+        AlongX
+            ? runStart
+            : fixedPosition;
+
+    const int maxLocalX =
+        AlongX
+            ? runEnd
+            : fixedPosition;
+
+    const int minLocalZ =
+        AlongX
+            ? fixedPosition
+            : runStart;
+
+    const int maxLocalZ =
+        AlongX
+            ? fixedPosition
+            : runEnd;
+
+    const float minX =
+        static_cast<float>(
+            baseX + minLocalX
+        ) - 0.5f;
+
+    const float maxX =
+        static_cast<float>(
+            baseX + maxLocalX
+        ) + 0.5f;
+
+    const float faceY =
+        static_cast<float>(y) +
+        0.5f;
+
+    const float minZ =
+        static_cast<float>(
+            baseZ + minLocalZ
+        ) - 0.5f;
+
+    const float maxZ =
+        static_cast<float>(
+            baseZ + maxLocalZ
+        ) + 0.5f;
+
+    const Color8 color =
+        getBlockFaceColor(
+            block,
+            255
+        );
+
+    const int projectedCount =
+        projectAndDrawTopFaceQuad(
+            minX,
+            maxX,
+            faceY,
+            minZ,
+            maxZ,
+            color,
+            camera,
+            yawCos,
+            yawSin,
+            pitchCos,
+            pitchSin,
+            framebuffer,
+            rasterStats
+        );
+
+    if (projectedCount <= 0 ||
+        projectedCount >= 4) {
+        return;
+    }
+
+    // near planeをまたぐ場合だけ
+    // 1ブロック単位へfallback
+    for (int runPosition = runStart;
+        runPosition <= runEnd;
+        ++runPosition) {
+
+        const int localX =
+            AlongX
+                ? runPosition
+                : fixedPosition;
+
+        const int localZ =
+            AlongX
+                ? fixedPosition
+                : runPosition;
+
+        const float blockMinX =
+            static_cast<float>(
+                baseX + localX
+            ) - 0.5f;
+
+        const float blockMaxX =
+            static_cast<float>(
+                baseX + localX
+            ) + 0.5f;
+
+        const float blockMinZ =
+            static_cast<float>(
+                baseZ + localZ
+            ) - 0.5f;
+
+        const float blockMaxZ =
+            static_cast<float>(
+                baseZ + localZ
+            ) + 0.5f;
+
+        projectAndDrawTopFaceQuad(
+            blockMinX,
+            blockMaxX,
+            faceY,
+            blockMinZ,
+            blockMaxZ,
+            color,
+            camera,
+            yawCos,
+            yawSin,
+            pitchCos,
+            pitchSin,
+            framebuffer,
+            rasterStats
+        );
+    }
+}
+
 static void renderMergedTopFaces(
     const Chunk& chunk,
     int baseX,
@@ -516,87 +659,22 @@ static void renderMergedTopFaces(
                     localX =
                         runEnd + 1;
 
-                    const float minX =
-                        static_cast<float>(
-                            baseX + runStart
-                        ) - 0.5f;
-
-                    const float maxX =
-                        static_cast<float>(
-                            baseX + runEnd
-                        ) + 0.5f;
-
-                    const float faceY =
-                        static_cast<float>(y) +
-                        0.5f;
-
-                    const float minZ =
-                        static_cast<float>(
-                            baseZ + localZ
-                        ) - 0.5f;
-
-                    const float maxZ =
-                        static_cast<float>(
-                            baseZ + localZ
-                        ) + 0.5f;
-
-                    const Color8 color =
-                        getBlockFaceColor(
-                            block,
-                            255
-                        );
-
-                    const int projectedCount =
-                        projectAndDrawTopFaceQuad(
-                            minX,
-                            maxX,
-                            faceY,
-                            minZ,
-                            maxZ,
-                            color,
-                            camera,
-                            yawCos,
-                            yawSin,
-                            pitchCos,
-                            pitchSin,
-                            framebuffer,
-                            rasterStats
-                        );
-
-                    if (projectedCount > 0 &&
-                        projectedCount < 4) {
-
-                        for (int fallbackX = runStart;
-                            fallbackX <= runEnd;
-                            ++fallbackX) {
-
-                            const float blockMinX =
-                                static_cast<float>(
-                                    baseX + fallbackX
-                                ) - 0.5f;
-
-                            const float blockMaxX =
-                                static_cast<float>(
-                                    baseX + fallbackX
-                                ) + 0.5f;
-
-                            projectAndDrawTopFaceQuad(
-                                blockMinX,
-                                blockMaxX,
-                                faceY,
-                                minZ,
-                                maxZ,
-                                color,
-                                camera,
-                                yawCos,
-                                yawSin,
-                                pitchCos,
-                                pitchSin,
-                                framebuffer,
-                                rasterStats
-                            );
-                        }
-                    }
+                    renderTopFaceRun<true>(
+                        baseX,
+                        baseZ,
+                        y,
+                        localZ,
+                        runStart,
+                        runEnd,
+                        block,
+                        camera,
+                        yawCos,
+                        yawSin,
+                        pitchCos,
+                        pitchSin,
+                        framebuffer,
+                        rasterStats
+                    );
                 }
             }
         } else {
@@ -644,87 +722,22 @@ static void renderMergedTopFaces(
                     localZ =
                         runEnd + 1;
 
-                    const float minX =
-                        static_cast<float>(
-                            baseX + localX
-                        ) - 0.5f;
-
-                    const float maxX =
-                        static_cast<float>(
-                            baseX + localX
-                        ) + 0.5f;
-
-                    const float faceY =
-                        static_cast<float>(y) +
-                        0.5f;
-
-                    const float minZ =
-                        static_cast<float>(
-                            baseZ + runStart
-                        ) - 0.5f;
-
-                    const float maxZ =
-                        static_cast<float>(
-                            baseZ + runEnd
-                        ) + 0.5f;
-
-                    const Color8 color =
-                        getBlockFaceColor(
-                            block,
-                            255
-                        );
-
-                    const int projectedCount =
-                        projectAndDrawTopFaceQuad(
-                            minX,
-                            maxX,
-                            faceY,
-                            minZ,
-                            maxZ,
-                            color,
-                            camera,
-                            yawCos,
-                            yawSin,
-                            pitchCos,
-                            pitchSin,
-                            framebuffer,
-                            rasterStats
-                        );
-
-                    if (projectedCount > 0 &&
-                        projectedCount < 4) {
-
-                        for (int fallbackZ = runStart;
-                            fallbackZ <= runEnd;
-                            ++fallbackZ) {
-
-                            const float blockMinZ =
-                                static_cast<float>(
-                                    baseZ + fallbackZ
-                                ) - 0.5f;
-
-                            const float blockMaxZ =
-                                static_cast<float>(
-                                    baseZ + fallbackZ
-                                ) + 0.5f;
-
-                            projectAndDrawTopFaceQuad(
-                                minX,
-                                maxX,
-                                faceY,
-                                blockMinZ,
-                                blockMaxZ,
-                                color,
-                                camera,
-                                yawCos,
-                                yawSin,
-                                pitchCos,
-                                pitchSin,
-                                framebuffer,
-                                rasterStats
-                            );
-                        }
-                    }
+                    renderTopFaceRun<false>(
+                        baseX,
+                        baseZ,
+                        y,
+                        localX,
+                        runStart,
+                        runEnd,
+                        block,
+                        camera,
+                        yawCos,
+                        yawSin,
+                        pitchCos,
+                        pitchSin,
+                        framebuffer,
+                        rasterStats
+                    );
                 }
             }
         }
