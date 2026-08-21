@@ -142,6 +142,7 @@ Rasterizer bounding box省略
 | 静的RAM | 約75,160-75,232 bytes (約57.4%) | 継続監視 | World + framebuffer + 16bit depth bufferを含む基準 |
 | Rasterizer OFF診断 | RD0 0ms / RD1 0ms / RD2 1ms | Rasterizerを次の主対象とする | 通常4/13/21msに対し、drawTriangleDepthを省略するとほぼ0ms |
 | Pixel loop OFF診断 | RD0 1ms / RD1 5ms / RD2 9ms | 継続 | まだボトルネックの主成分はscanline/setup側なのでそこを責める |
+| scanline loop自体を丸ごと飛ばし、triangle setupだけ実行する診断 | RD0 1ms / RD1 4ms / RD2 8ms | 継続 | 残り時間の中心は triangle setup と判明したのでそこからさらに分離する |
 
 ## 測定値を追加する方法
 

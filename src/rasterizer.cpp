@@ -21,6 +21,14 @@ static volatile uint32_t rasterizerDiagnosticSink = 0;
 #define RASTERIZER_TRIM_SPAN_EDGES 1
 #endif
 
+#ifndef RASTERIZER_SKIP_SCANLINE_LOOP
+#define RASTERIZER_SKIP_SCANLINE_LOOP 0
+#endif
+
+#if RASTERIZER_SKIP_SCANLINE_LOOP
+static volatile float rasterizerSetupDiagnosticSink = 0.0f;
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -480,6 +488,22 @@ void drawTriangleDepth(
         depth0 +
         (startPx - v0.x) * stepDepthX +
         (startPy - v0.y) * stepDepthY;
+
+#if RASTERIZER_SKIP_SCANLINE_LOOP
+
+    // triangle setup自体が最適化で消されないようにする
+    rasterizerSetupDiagnosticSink +=
+        longXAtRow +
+        shortXAtRow +
+        longDxDy +
+        shortDxDy +
+        rowDepth +
+        stepDepthX +
+        stepDepthY;
+
+    return;
+
+#endif
 
     for (int y = firstY;
         y < endY;

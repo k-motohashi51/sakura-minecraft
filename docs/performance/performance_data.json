@@ -200,6 +200,12 @@
       "value": "RD0 1ms / RD1 5ms / RD2 9ms",
       "decision": "継続",
       "note": "まだボトルネックの主成分はscanline/setup側なのでそこを責める"
+    },
+    {
+      "name": "scanline loop自体を丸ごと飛ばし、triangle setupだけ実行する診断",
+      "value": "RD0 1ms / RD1 4ms / RD2 8ms",
+      "decision": "継続",
+      "note": "残り時間の中心は triangle setup と判明したのでそこからさらに分離する"
     }
   ],
   "attempts": [
