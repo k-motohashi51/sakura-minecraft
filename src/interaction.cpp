@@ -78,6 +78,31 @@ void updateBlockInteraction(
     game.interaction.target =
         raycastBlock(game);
 
+    const bool inventoryPressed =
+        input.inventory && !game.interaction.inventoryHeld;
+
+    game.interaction.inventoryHeld = input.inventory;
+
+    if (inventoryPressed) {
+
+        switch (game.interaction.selectedBlock) {
+
+        case BlockType::Grass:
+            game.interaction.selectedBlock = BlockType::Dirt;
+            break;
+
+        case BlockType::Dirt:
+            game.interaction.selectedBlock = BlockType::Stone;
+            break;
+
+        default:
+            game.interaction.selectedBlock = BlockType::Grass;
+            break;
+
+        }
+
+    }
+
     // RT
     bool breakPressed =
         input.breakBlock &&
@@ -123,7 +148,7 @@ void updateBlockInteraction(
             placeX,
             placeY,
             placeZ,
-            BlockType::Grass
+            game.interaction.selectedBlock
         );
 
         // Survivalで自分自身と重なったら

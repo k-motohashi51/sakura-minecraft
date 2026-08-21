@@ -3,6 +3,7 @@
 #pragma once
 
 #include "input.hpp"
+#include "chunk.hpp"
 
 struct BlockTarget
 {
@@ -25,6 +26,10 @@ struct InteractionState
 
     bool breakHeld = false; // 一瞬で壊しすぎて貫通するのを防ぐ
     bool placeHeld = false;
+
+    bool inventoryHeld = false;
+
+    BlockType selectedBlock = BlockType::Grass;
 };
 
 struct GameState;
