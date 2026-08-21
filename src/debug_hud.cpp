@@ -131,6 +131,57 @@ void renderDebugHud(
         selectedBlockText,
         COLOR8_WHITE
     );
+
+    // 簡易hotbar
+    static constexpr BlockType HOTBAR_BLOCKS[3] = {
+        BlockType::Grass,
+        BlockType::Dirt,
+        BlockType::Stone
+    };
+
+    static constexpr Color8 HOTBAR_COLORS[3] = {
+        rgb332(0x40, 0xA0, 0x40),
+        rgb332(0x80, 0x50, 0x20),
+        rgb332(0x80, 0x80, 0x80)
+    };
+
+    constexpr int SLOT_SIZE = 12;
+    constexpr int SLOT_GAP = 2;
+    constexpr int SLOT_COUNT = 3;
+
+    constexpr int HOTBAR_WIDTH =
+        SLOT_SIZE * SLOT_COUNT + SLOT_GAP * (SLOT_COUNT - 1);
+
+    const int hotbarX = (GAME_WIDTH - HOTBAR_WIDTH) / 2;
+    const int hotbarY = GAME_HEIGHT - SLOT_SIZE - 2;
+
+    for (int i = 0; i < SLOT_COUNT; ++i) {
+
+        const int slotX = hotbarX + i * (SLOT_SIZE + SLOT_GAP);
+
+        const Color8 borderColor =
+            HOTBAR_BLOCKS[i] == game.interaction.selectedBlock
+                ? COLOR8_YELLOW
+                : COLOR8_DARK_GRAY;
+
+        drawRect(
+            framebuffer,
+            slotX,
+            hotbarY,
+            SLOT_SIZE,
+            SLOT_SIZE,
+            borderColor
+        );
+
+        drawRect(
+            framebuffer,
+            slotX + 1,
+            hotbarY + 1,
+            SLOT_SIZE - 2,
+            SLOT_SIZE - 2,
+            HOTBAR_COLORS[i]
+        );
+    }
 }
 
 void updateDebugControls(
