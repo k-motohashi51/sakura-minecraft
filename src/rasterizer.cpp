@@ -347,23 +347,71 @@ void drawTriangleDepth(
             dx2 * depthDelta1
         ) * invDet;
 
-    float startPx = static_cast<float>(minX) + 0.5f;
-    float startPy = static_cast<float>(minY) + 0.5f;
+    const int firstY =
+        std::max(
+            minY,
+            fastCeilToInt(
+                top.y - 0.5f
+            )
+        );
+
+    const int endY =
+        std::min(
+            maxY + 1,
+            fastCeilToInt(
+                bottom.y - 0.5f
+            )
+        );
+
+    if (firstY >= endY) {
+        return;
+    }
+
+    const int splitY =
+        fastCeilToInt(
+            middle.y - 0.5f
+        );
+
+    const float startPx =
+        static_cast<float>(minX) + 0.5f;
+
+    const float startPy =
+        static_cast<float>(firstY) + 0.5f;
 
     // scanline edgeのX位置。
     // startPyにおける位置を最初に1回だけ求める。
     float longXAtRow = top.x + (startPy - top.y) * longDxDy;
 
-    float upperXAtRow = 0.0f;
+    bool usingUpper =
+        firstY < splitY &&
+        hasUpper;
 
-    if (hasUpper) {
-        upperXAtRow = top.x + (startPy - top.y) * upperDxDy;
-    }
+    float shortXAtRow;
+    float shortDxDy;
 
-    float lowerXAtRow = 0.0f;
+    if (usingUpper) {
 
-    if (hasLower) {
-        lowerXAtRow = middle.x + (startPy - middle.y) * lowerDxDy;
+        shortXAtRow =
+            top.x +
+            (startPy - top.y) *
+            upperDxDy;
+
+        shortDxDy =
+            upperDxDy;
+
+    } else {
+
+        if (!hasLower) {
+            return;
+        }
+
+        shortXAtRow =
+            middle.x +
+            (startPy - middle.y) *
+            lowerDxDy;
+
+        shortDxDy =
+            lowerDxDy;
     }
 
 #if RASTERIZER_TRIM_SPAN_EDGES
@@ -396,226 +444,229 @@ void drawTriangleDepth(
         (startPx - v0.x) * stepDepthX +
         (startPy - v0.y) * stepDepthY;
 
-    for (int y = minY; y <= maxY; ++y) {
+    for (int y = firstY;
+        y < endY;
+        ++y) {
 
-        float py = static_cast<float>(y) + 0.5f;
+        // upper → lower の切り替えは1回だけ
+        if (usingUpper &&
+            y >= splitY) {
 
-        bool hasSpan = false;
+            const float py =
+                static_cast<float>(y) +
+                0.5f;
 
-        float longX = longXAtRow;
-        float shortX = 0.0f;
+            shortXAtRow =
+                middle.x +
+                (py - middle.y) *
+                lowerDxDy;
 
-        if (py >= top.y && py < bottom.y) {
+            shortDxDy =
+                lowerDxDy;
 
-            if (py < middle.y) {
-
-                if (hasUpper) {
-                    shortX = upperXAtRow;
-                    hasSpan = true;
-                }
-
-            } else {
-
-                if (hasLower) {
-                    shortX = lowerXAtRow;
-                    hasSpan = true;
-                }
-            }
+            usingUpper = false;
         }
 
-        if (hasSpan) {
+        const float longX =
+            longXAtRow;
 
-            float leftX  = std::min(longX, shortX);
-            float rightX = std::max(longX, shortX);
+        const float shortX =
+            shortXAtRow;
 
-            int spanBeginX =
-                fastCeilToInt(
-                    leftX -
-                    0.5f -
-                    SCANLINE_EPSILON
-                );
+        const float leftX =
+            std::min(
+                longX,
+                shortX
+            );
 
-            int spanEndX =
-                fastCeilToInt(
-                    rightX -
-                    0.5f +
-                    SCANLINE_EPSILON
-                );
+        const float rightX =
+            std::max(
+                longX,
+                shortX
+            );
 
-            spanBeginX = std::max(spanBeginX, minX);
+        int spanBeginX =
+            fastCeilToInt(
+                leftX -
+                0.5f -
+                SCANLINE_EPSILON
+            );
 
-            spanEndX = std::min(spanEndX, maxX + 1);
+        int spanEndX =
+            fastCeilToInt(
+                rightX -
+                0.5f +
+                SCANLINE_EPSILON
+            );
+
+        spanBeginX = std::max(spanBeginX, minX);
+
+        spanEndX = std::min(spanEndX, maxX + 1);
 
 #if RASTERIZER_TRIM_SPAN_EDGES
 
-            float beginW0 = 0.0f;
-            float beginW1 = 0.0f;
-            float beginW2 = 0.0f;
+        float beginW0 = 0.0f;
+        float beginW1 = 0.0f;
+        float beginW2 = 0.0f;
 
-            if (spanBeginX < spanEndX) {
+        if (spanBeginX < spanEndX) {
 
-                float beginOffset =
-                    static_cast<float>(
-                        spanBeginX - minX
-                    );
+            float beginOffset =
+                static_cast<float>(
+                    spanBeginX - minX
+                );
 
-                beginW0 =
-                    rowW0 +
-                    stepX0 * beginOffset;
+            beginW0 =
+                rowW0 +
+                stepX0 * beginOffset;
 
-                beginW1 =
-                    rowW1 +
-                    stepX1 * beginOffset;
+            beginW1 =
+                rowW1 +
+                stepX1 * beginOffset;
 
-                beginW2 =
-                    rowW2 +
-                    stepX2 * beginOffset;
+            beginW2 =
+                rowW2 +
+                stepX2 * beginOffset;
 
-                // 左端のoutside pixelを除去
-                while (
-                    spanBeginX < spanEndX &&
-                    !passesTriangleEdges(
-                        beginW0,
-                        beginW1,
-                        beginW2,
-                        negativeArea,
-                        edge0TopLeft,
-                        edge1TopLeft,
-                        edge2TopLeft
-                    )
-                ) {
-                    ++spanBeginX;
+            // 左端のoutside pixelを除去
+            while (
+                spanBeginX < spanEndX &&
+                !passesTriangleEdges(
+                    beginW0,
+                    beginW1,
+                    beginW2,
+                    negativeArea,
+                    edge0TopLeft,
+                    edge1TopLeft,
+                    edge2TopLeft
+                )
+            ) {
+                ++spanBeginX;
 
-                    beginW0 += stepX0;
-                    beginW1 += stepX1;
-                    beginW2 += stepX2;
-                }
+                beginW0 += stepX0;
+                beginW1 += stepX1;
+                beginW2 += stepX2;
             }
+        }
 
-            if (spanBeginX < spanEndX) {
+        if (spanBeginX < spanEndX) {
 
-                int lastX =
-                    spanEndX - 1;
+            int lastX =
+                spanEndX - 1;
 
-                float endOffset =
-                    static_cast<float>(
-                        lastX - minX
-                    );
+            float endOffset =
+                static_cast<float>(
+                    lastX - minX
+                );
 
-                float endW0 =
-                    rowW0 +
-                    stepX0 * endOffset;
+            float endW0 =
+                rowW0 +
+                stepX0 * endOffset;
 
-                float endW1 =
-                    rowW1 +
-                    stepX1 * endOffset;
+            float endW1 =
+                rowW1 +
+                stepX1 * endOffset;
 
-                float endW2 =
-                    rowW2 +
-                    stepX2 * endOffset;
+            float endW2 =
+                rowW2 +
+                stepX2 * endOffset;
 
-                // 右端のoutside pixelを除去
-                while (
-                    spanBeginX < spanEndX &&
-                    !passesTriangleEdges(
-                        endW0,
-                        endW1,
-                        endW2,
-                        negativeArea,
-                        edge0TopLeft,
-                        edge1TopLeft,
-                        edge2TopLeft
-                    )
-                ) {
-                    --spanEndX;
+            // 右端のoutside pixelを除去
+            while (
+                spanBeginX < spanEndX &&
+                !passesTriangleEdges(
+                    endW0,
+                    endW1,
+                    endW2,
+                    negativeArea,
+                    edge0TopLeft,
+                    edge1TopLeft,
+                    edge2TopLeft
+                )
+            ) {
+                --spanEndX;
 
-                    endW0 -= stepX0;
-                    endW1 -= stepX1;
-                    endW2 -= stepX2;
-                }
+                endW0 -= stepX0;
+                endW1 -= stepX1;
+                endW2 -= stepX2;
             }
+        }
 
 #endif
 
-            if (spanBeginX < spanEndX) {
+        if (spanBeginX < spanEndX) {
 
-                float xOffset =
-                    static_cast<float>(
-                        spanBeginX - minX
-                    );
+            float xOffset =
+                static_cast<float>(
+                    spanBeginX - minX
+                );
 
-                float depth =
-                    rowDepth +
-                    stepDepthX * xOffset;
+            float depth =
+                rowDepth +
+                stepDepthX * xOffset;
 
 #if RASTERIZER_SKIP_PIXEL_LOOP
 
-                diagnosticPixelCount +=
-                    static_cast<uint32_t>(
-                        spanEndX - spanBeginX
+            diagnosticPixelCount +=
+                static_cast<uint32_t>(
+                    spanEndX - spanBeginX
+                );
+
+            #else
+
+            const int startIndex =
+                y * GAME_WIDTH +
+                spanBeginX;
+
+            uint16_t* depthPtr =
+                depthBuffer +
+                startIndex;
+
+            Color8* framebufferPtr =
+                framebuffer +
+                startIndex;
+
+            for (int x = spanBeginX;
+                x < spanEndX;
+                ++x,
+                ++depthPtr,
+                ++framebufferPtr) {
+
+            #if RASTERIZER_ENABLE_STATS
+                ++stats.pixelsTested;
+            #endif
+
+                const uint16_t newDepth =
+                    static_cast<uint16_t>(
+                        depth
                     );
 
-                #else
+                depth += stepDepthX;
 
-                const int startIndex =
-                    y * GAME_WIDTH +
-                    spanBeginX;
-
-                uint16_t* depthPtr =
-                    depthBuffer +
-                    startIndex;
-
-                Color8* framebufferPtr =
-                    framebuffer +
-                    startIndex;
-
-                for (int x = spanBeginX;
-                    x < spanEndX;
-                    ++x,
-                    ++depthPtr,
-                    ++framebufferPtr) {
-
-                #if RASTERIZER_ENABLE_STATS
-                    ++stats.pixelsTested;
-                #endif
-
-                    const uint16_t newDepth =
-                        static_cast<uint16_t>(
-                            depth
-                        );
-
-                    depth += stepDepthX;
-
-                    if (newDepth <=
-                        *depthPtr) {
-                        continue;
-                    }
-
-                #if RASTERIZER_ENABLE_STATS
-                    ++stats.pixelsDepthPassed;
-                #endif
-
-                    *depthPtr =
-                        newDepth;
-
-                    *framebufferPtr =
-                        color;
+                if (newDepth <=
+                    *depthPtr) {
+                    continue;
                 }
 
-#endif
+            #if RASTERIZER_ENABLE_STATS
+                ++stats.pixelsDepthPassed;
+            #endif
+
+                *depthPtr =
+                    newDepth;
+
+                *framebufferPtr =
+                    color;
             }
+
+#endif
         }
 
-        // 次のY行のscanline edge
-        longXAtRow += longDxDy;
+        longXAtRow +=
+            longDxDy;
 
-        if (hasUpper) {
-            upperXAtRow += upperDxDy;
-        }
-
-        if (hasLower) {
-            lowerXAtRow += lowerDxDy;
-        }
+        shortXAtRow +=
+            shortDxDy;
 
 #if RASTERIZER_TRIM_SPAN_EDGES
 

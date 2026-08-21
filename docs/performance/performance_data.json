@@ -154,6 +154,16 @@
       "rotate_max": 11,
       "status": "採用",
       "note": "barycentric edge weight経由をやめ、depth勾配を直接計算"
+    },
+    {
+      "stage": "Scanline Y範囲・edge切替最適化",
+      "rd0": 3,
+      "rd1": 8,
+      "rd2": 13,
+      "rotate_min": 3,
+      "rotate_max": 9,
+      "status": "採用",
+      "note": "有効scanlineだけ走査し、upper/lower short edgeの毎行分岐を削減"
     }
   ],
   "micro_measurements": [

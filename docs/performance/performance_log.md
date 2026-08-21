@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 3 / RD1 8 / RD2 14 ms**
-- 最新採用 RD1 回転時: **4-11 ms**
+- 最新採用 Renderer: **RD0 3 / RD1 8 / RD2 13 ms**
+- 最新採用 RD1 回転時: **3-9 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
 - Renderer RD1: **21 -> 8 ms**（61.9%削減）
-- Renderer RD2: **41 -> 14 ms**（65.9%削減）
-- RD1回転時: **12-27 -> 4-11 ms**
-- 現在の概算 R+L: RD0 **61 ms (16.4 fps)** / RD1 **66 ms (15.2 fps)** / RD2 **72 ms (13.9 fps)**
+- Renderer RD2: **41 -> 13 ms**（68.3%削減）
+- RD1回転時: **12-27 -> 3-9 ms**
+- 現在の概算 R+L: RD0 **61 ms (16.4 fps)** / RD1 **66 ms (15.2 fps)** / RD2 **71 ms (14.1 fps)**
 
 ## LCD転送
 
@@ -54,6 +54,7 @@
 | Rasterizer fast floor/ceil | 4 | 12 | 19 | 5-15 ms | 採用 | std::floor/std::ceilを整数変換ベースへ置換 |
 | Scanline edge trim無効化 | 3 | 9 | 15 | 4-11 ms | 採用 | scanline範囲決定後のpassesTriangleEdgesによる左右端再検査をSakuraで省略 |
 | Depth平面直接補間 | 3 | 8 | 14 | 4-11 ms | 採用 | barycentric edge weight経由をやめ、depth勾配を直接計算 |
+| Scanline Y範囲・edge切替最適化 | 3 | 8 | 13 | 3-9 ms | 採用 | 有効scanlineだけ走査し、upper/lower short edgeの毎行分岐を削減 |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -100,6 +101,9 @@ Scanline edge trim無効化
 Depth平面直接補間
   RD1  8 ms  █████
   RD2 14 ms  ████████
+Scanline Y範囲・edge切替最適化
+  RD1  8 ms  █████
+  RD2 13 ms  ████████
 ```
 
 ## 試した最適化一覧
