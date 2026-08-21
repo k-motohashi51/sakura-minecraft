@@ -100,7 +100,7 @@ void loop()
     drawText(
         framebuffer,
         2,
-        50,
+        42,
         timingText,
         COLOR8_WHITE
     );
@@ -115,7 +115,7 @@ void loop()
     drawText(
         framebuffer,
         2,
-        58,
+        50,
         timingText,
         COLOR8_WHITE
     );

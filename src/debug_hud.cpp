@@ -108,30 +108,6 @@ void renderDebugHud(
         COLOR8_WHITE
     );
 
-    const char* selectedBlockText = "BLOCK:GRASS";
-
-    switch (game.interaction.selectedBlock) {
-
-    case BlockType::Dirt:
-        selectedBlockText = "BLOCK:DIRT";
-        break;
-
-    case BlockType::Stone:
-        selectedBlockText = "BLOCK:STONE";
-        break;
-
-    default:
-        break;
-    }
-
-    drawText(
-        framebuffer,
-        2,
-        42,
-        selectedBlockText,
-        COLOR8_WHITE
-    );
-
     // 簡易hotbar
     static constexpr BlockType HOTBAR_BLOCKS[3] = {
         BlockType::Grass,
