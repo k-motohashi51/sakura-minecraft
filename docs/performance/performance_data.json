@@ -13,7 +13,7 @@
     {"stage": "SPI 24MHz / 8bit", "ms": 175, "status": "過去"},
     {"stage": "RSPI 24MHz / 32bit", "ms": 102, "status": "過去"},
     {"stage": "RSPI 24MHz / 32bit TX pipeline", "ms": 58, "status": "採用"},
-    {"stage": "RSPI 24MHz / 32bit interlaced logical rows", "ms": 31, "status": "採用"}
+    {"stage": "RSPI 24MHz / 32bit interlaced logical rows", "ms": 31, "status": "採用", "transfer_ratio": 0.5}
   ],
   "renderer": [
     {

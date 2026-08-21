@@ -51,6 +51,22 @@ def generate_markdown(data):
     current_lcd = lcd[-1]["ms"]
     current = next(r for r in reversed(renderer) if r.get("status") == "採用")
 
+    full_theoretical = (
+        320 * 240 * 16
+        / 24_000_000
+        * 1000
+    )
+
+    transfer_ratio = lcd[-1].get(
+        "transfer_ratio",
+        1.0
+    )
+
+    current_theoretical = (
+        full_theoretical
+        * transfer_ratio
+    )
+
     first_lcd = lcd[0]["ms"]
     reliable_first = next(r for r in renderer if r.get("rd1") is not None and r.get("rd2") is not None)
 
@@ -88,8 +104,31 @@ def generate_markdown(data):
         md.append(f"{x['ms']:>3} ms  {ascii_bar(x['ms'], max_lcd)}  {x['stage']}")
     md.append("```")
     md.append("")
-    theoretical = 320 * 240 * 16 / 24_000_000 * 1000
-    md.append(f"24MHz・320x240・RGB565 の純粋なビット転送時間は約 **{theoretical:.1f} ms**。現在の {current_lcd} ms はその約 **{theoretical/current_lcd*100:.1f}%** の線速度相当です。")
+
+    full_theoretical = (
+        320 * 240 * 16
+        / 24_000_000
+        * 1000
+    )
+
+    transfer_ratio = lcd[-1].get(
+        "transfer_ratio",
+        1.0
+    )
+
+    current_theoretical = (
+        full_theoretical
+        * transfer_ratio
+    )
+
+    md.append(
+        f"24MHz・320x240・RGB565 の全画面ビット転送時間は約 "
+        f"**{full_theoretical:.1f} ms**。"
+        f"現在は全画面の **{transfer_ratio * 100:.0f}%** を転送するため、"
+        f"理論転送時間は約 **{current_theoretical:.1f} ms**。"
+        f"実測 {current_lcd} ms はその約 "
+        f"**{current_theoretical/current_lcd*100:.1f}%** の線速度相当です。"
+    )
     md.append("")
 
     md.append("## 3D Renderer")
@@ -241,7 +280,27 @@ def generate_html(data):
     current_lcd = lcd[-1]["ms"]
     current = next(r for r in reversed(renderer) if r.get("status") == "採用")
     first_lcd = lcd[0]["ms"]
-    reliable_first = next(r for r in renderer if r.get("rd1") is not None and r.get("rd2") is not None)
+    reliable_first = next(
+        r for r in renderer
+        if r.get("rd1") is not None
+        and r.get("rd2") is not None
+    )
+
+    full_theoretical = (
+        320 * 240 * 16
+        / 24_000_000
+        * 1000
+    )
+
+    transfer_ratio = lcd[-1].get(
+        "transfer_ratio",
+        1.0
+    )
+
+    current_theoretical = (
+        full_theoretical
+        * transfer_ratio
+    )
 
     lcd_svg = chart_svg([(x["stage"], [("L [ms]", x["ms"])]) for x in lcd], height=330)
     renderer_svg = chart_svg([
@@ -297,8 +356,15 @@ main {{ max-width:1180px; margin:0 auto; padding:32px 20px 64px; }} h1 {{ margin
 <h2>LCD転送</h2>
 <div class="chart-wrap">{lcd_svg}</div>
 <div class="table-wrap"><table><thead><tr><th>段階</th><th>L [ms]</th><th>状態</th></tr></thead><tbody>{rows_lcd}</tbody></table></div>
-<p>24MHz・320×240・RGB565の純粋なビット転送時間は約 <strong>{320*240*16/24_000_000*1000:.1f} ms</strong>。現在の58msはかなり線速度に近い位置です。</p>
-
+<p>
+24MHz・320×240・RGB565の全画面ビット転送時間は約
+<strong>{full_theoretical:.1f} ms</strong>。
+現在は全画面の <strong>{transfer_ratio * 100:.0f}%</strong> を転送するため、
+理論転送時間は約 <strong>{current_theoretical:.1f} ms</strong>。
+実測 {current_lcd} ms はその約
+<strong>{current_theoretical/current_lcd*100:.1f}%</strong>
+の線速度相当です。
+</p>
 <h2>3D Renderer</h2>
 <div class="chart-wrap">{renderer_svg}</div>
 <div class="table-wrap"><table><thead><tr><th>段階</th><th>RD0</th><th>RD1</th><th>RD2</th><th>RD1回転</th><th>状態</th><th>メモ</th></tr></thead><tbody>{rows_renderer}</tbody></table></div>
