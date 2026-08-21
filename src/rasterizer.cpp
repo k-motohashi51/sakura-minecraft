@@ -16,6 +16,10 @@
 static volatile uint32_t rasterizerDiagnosticSink = 0;
 #endif
 
+#ifndef RASTERIZER_TRIM_SPAN_EDGES
+#define RASTERIZER_TRIM_SPAN_EDGES 1
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -58,6 +62,8 @@ static float edgeFunction(
         (px - ax) * (by - ay) -
         (py - ay) * (bx - ax);
 }
+
+#if RASTERIZER_TRIM_SPAN_EDGES
 
 static bool isTopLeftEdge(
     const ProjectedVertex& a,
@@ -113,6 +119,8 @@ static bool passesTriangleEdges(
             edge2TopLeft
         );
 }
+
+#endif
 
 void drawTriangleDepth(
     Color8* framebuffer,
@@ -228,6 +236,8 @@ void drawTriangleDepth(
         return;
     }
 
+#if RASTERIZER_TRIM_SPAN_EDGES
+
     bool negativeArea =
         area < 0.0f;
 
@@ -262,6 +272,8 @@ void drawTriangleDepth(
         edge2TopLeft =
             isTopLeftEdge(v1, v0);
     }
+
+#endif
 
     float invArea = 1.0f / area;
 
@@ -375,6 +387,8 @@ void drawTriangleDepth(
 
             spanEndX = std::min(spanEndX, maxX + 1);
 
+#if RASTERIZER_TRIM_SPAN_EDGES
+
             float beginW0 = 0.0f;
             float beginW1 = 0.0f;
             float beginW2 = 0.0f;
@@ -461,6 +475,8 @@ void drawTriangleDepth(
                     endW2 -= stepX2;
                 }
             }
+
+#endif
 
             if (spanBeginX < spanEndX) {
 

@@ -134,6 +134,16 @@
       "rotate_max": 15,
       "status": "採用",
       "note": "std::floor/std::ceilを整数変換ベースへ置換"
+    },
+    {
+      "stage": "Scanline edge trim無効化",
+      "rd0": 3,
+      "rd1": 9,
+      "rd2": 15,
+      "rotate_min": 4,
+      "rotate_max": 11,
+      "status": "採用",
+      "note": "scanline範囲決定後のpassesTriangleEdgesによる左右端再検査をSakuraで省略"
     }
   ],
   "micro_measurements": [
@@ -174,6 +184,7 @@
     {"name": "blockIndex++", "result": "実測差なし", "decision": "差なし"},
     {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"},
     {"name": "Visible block X mask", "result": "実測差なし", "decision": "不採用"},
-    {"name": "Rasterizer fast floor/ceil", "result": "RD0 4->4, RD1 13->12, RD2 21->19", "decision": "採用"}
+    {"name": "Rasterizer fast floor/ceil", "result": "RD0 4->4, RD1 13->12, RD2 21->19", "decision": "採用"},
+    {"name": "Scanline edge trim無効化", "result": "RD0 4->3, RD1 12->9, RD2 19->15; 回転 5-15->4-11", "decision": "採用"}
   ]
 }
