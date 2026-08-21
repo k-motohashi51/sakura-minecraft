@@ -1,0 +1,151 @@
+{
+  "project": "sakura-minecraft / GR-SAKURA performance log",
+  "platform": "GR-SAKURA (RX63N) + ILI9341 320x240",
+  "framebuffer": "160x120 Color8 (RGB332), LCDへ2倍表示",
+  "notes": [
+    "R は gameRender 系の実測時間、L は LCD 転送の実測時間。",
+    "R+L から算出した FPS は概算で、厳密な FRAME 計測値ではない。",
+    "値が変わらなかった最適化も記録し、後から再検討できるように残す。"
+  ],
+  "lcd": [
+    {"stage": "SPI 6MHz / 8bit", "ms": 351, "status": "過去"},
+    {"stage": "SPI 12MHz / 8bit", "ms": 245, "status": "過去"},
+    {"stage": "SPI 24MHz / 8bit", "ms": 175, "status": "過去"},
+    {"stage": "RSPI 24MHz / 32bit", "ms": 102, "status": "過去"},
+    {"stage": "RSPI 24MHz / 32bit TX pipeline", "ms": 58, "status": "採用"}
+  ],
+  "renderer": [
+    {
+      "stage": "Cube回転キャッシュ前",
+      "rd0": null,
+      "rd1": 21,
+      "rd2": 41,
+      "rotate_min": 12,
+      "rotate_max": 27,
+      "status": "過去",
+      "note": "立方体頂点の回転をブロック/面側で多く計算していた段階"
+    },
+    {
+      "stage": "Cube回転キャッシュ",
+      "rd0": null,
+      "rd1": 19,
+      "rd2": 37,
+      "rotate_min": 9,
+      "rotate_max": 24,
+      "status": "採用",
+      "note": "8頂点のカメラ回転を1フレーム1回に集約"
+    },
+    {
+      "stage": "Face culling整理後",
+      "rd0": 5,
+      "rd1": 17,
+      "rd2": 33,
+      "rotate_min": 9,
+      "rotate_max": 24,
+      "status": "採用",
+      "note": "world-space face facing + 冗長なscreen-space backface判定を削除"
+    },
+    {
+      "stage": "投影頂点キャッシュ",
+      "rd0": 5,
+      "rd1": 18,
+      "rd2": 34,
+      "rotate_min": 9,
+      "rotate_max": 24,
+      "status": "不採用",
+      "note": "project()再利用を試したが約1ms悪化"
+    },
+    {
+      "stage": "Block frustum culling",
+      "rd0": 4,
+      "rd1": 14,
+      "rd2": 24,
+      "rotate_min": 8,
+      "rotate_max": 18,
+      "status": "採用",
+      "note": "画面外ブロックをface/project前に除外"
+    },
+    {
+      "stage": "Chunk frustum culling",
+      "rd0": 4,
+      "rd1": 14,
+      "rd2": 23,
+      "rotate_min": 6,
+      "rotate_max": 18,
+      "status": "採用",
+      "note": "画面外チャンクを512ブロック走査前に除外"
+    },
+    {
+      "stage": "Chunk配列直接アクセス",
+      "rd0": 4,
+      "rd1": 13,
+      "rd2": 21,
+      "rotate_min": 6,
+      "rotate_max": 17,
+      "status": "採用",
+      "note": "getChunkBlock/getChunkVisibleFacesの範囲チェックを描画ループから除去"
+    },
+    {
+      "stage": "visibleFaces先読み",
+      "rd0": 4,
+      "rd1": 13,
+      "rd2": 21,
+      "rotate_min": 6,
+      "rotate_max": 17,
+      "status": "不採用",
+      "note": "実測差なし"
+    },
+    {
+      "stage": "blockIndex++",
+      "rd0": 4,
+      "rd1": 13,
+      "rd2": 21,
+      "rotate_min": 6,
+      "rotate_max": 17,
+      "status": "差なし",
+      "note": "添字乗算を線形カウンタ化。性能差なし。コード簡素化目的なら残してよい"
+    },
+    {
+      "stage": "面色の事前計算",
+      "rd0": 4,
+      "rd1": 13,
+      "rd2": 21,
+      "rotate_min": 6,
+      "rotate_max": 17,
+      "status": "不採用",
+      "note": "実測差なし。テーブル初期化が増えるため戻す判断"
+    }
+  ],
+  "micro_measurements": [
+    {
+      "name": "Z-buffer clear",
+      "value": "130-132 us",
+      "decision": "最適化対象外",
+      "note": "RD1のRに対して1%未満"
+    },
+    {
+      "name": "静的RAM",
+      "value": "約75,160-75,232 bytes (約57.4%)",
+      "decision": "継続監視",
+      "note": "World + framebuffer + 16bit depth bufferを含む基準"
+    }
+  ],
+  "attempts": [
+    {"name": "LCD 12MHz化", "result": "351ms -> 245ms", "decision": "採用"},
+    {"name": "LCD 24MHz化", "result": "245ms -> 175ms", "decision": "採用"},
+    {"name": "RSPI 32bit転送", "result": "175ms -> 102ms", "decision": "採用"},
+    {"name": "RSPI TX-only pipeline", "result": "102ms -> 58ms", "decision": "採用"},
+    {"name": "Depth scaleを三角形単位へ移動", "result": "約1ms改善", "decision": "採用"},
+    {"name": "Rasterizer pixel statsをSakuraで無効化", "result": "細かな固定コスト削減", "decision": "採用"},
+    {"name": "Cube頂点回転キャッシュ", "result": "RD1 21->19, RD2 41->37; 回転 12-27->9-24", "decision": "採用"},
+    {"name": "World-space face culling + backface整理", "result": "RD2が33msまで改善", "decision": "採用"},
+    {"name": "Block frustum culling", "result": "RD1 17->14, RD2 33->24; 回転 9-24->8-18", "decision": "採用"},
+    {"name": "Chunk frustum culling", "result": "RD2 24->23; 回転min 8->6", "decision": "採用"},
+    {"name": "Chunk配列直接アクセス", "result": "RD1 14->13, RD2 23->21; 回転max 18->17", "decision": "採用"},
+    {"name": "投影頂点キャッシュ", "result": "RD1 17->18, RD2 33->34", "decision": "不採用"},
+    {"name": "Renderer stats全面無効化", "result": "実測差なし", "decision": "不採用"},
+    {"name": "visibleFaces先読み", "result": "実測差なし", "decision": "不採用"},
+    {"name": "blockIndex++", "result": "実測差なし", "decision": "差なし"},
+    {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"}
+  ]
+}

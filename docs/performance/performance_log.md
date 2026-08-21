@@ -1,0 +1,143 @@
+# GR-SAKURA Minecraft パフォーマンス記録
+
+> このファイルは `performance_data.json` から自動生成されます。測定結果を追加するときは JSON を編集して `python3 generate_performance_docs.py` を実行してください。
+
+- 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
+- フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
+- 最新 LCD 転送: **58 ms**
+- 最新採用 Renderer: **RD0 4 / RD1 13 / RD2 21 ms**
+- 最新採用 RD1 回転時: **6-17 ms**
+
+## サマリー
+
+- LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
+- Renderer RD1: **21 -> 13 ms**（38.1%削減）
+- Renderer RD2: **41 -> 21 ms**（48.8%削減）
+- RD1回転時: **12-27 -> 6-17 ms**
+- 現在の概算 R+L: RD0 **62 ms (16.1 fps)** / RD1 **71 ms (14.1 fps)** / RD2 **79 ms (12.7 fps)**
+
+## LCD転送
+
+| 段階 | L [ms] | 状態 |
+| --- | --- | --- |
+| SPI 6MHz / 8bit | 351 | 過去 |
+| SPI 12MHz / 8bit | 245 | 過去 |
+| SPI 24MHz / 8bit | 175 | 過去 |
+| RSPI 24MHz / 32bit | 102 | 過去 |
+| RSPI 24MHz / 32bit TX pipeline | 58 | 採用 |
+
+```text
+351 ms  ████████████████████████████  SPI 6MHz / 8bit
+245 ms  ████████████████████  SPI 12MHz / 8bit
+175 ms  ██████████████  SPI 24MHz / 8bit
+102 ms  ████████  RSPI 24MHz / 32bit
+ 58 ms  █████  RSPI 24MHz / 32bit TX pipeline
+```
+
+24MHz・320x240・RGB565 の純粋なビット転送時間は約 **51.2 ms**。現在の 58 ms はその約 **88.3%** の線速度相当です。
+
+## 3D Renderer
+
+| 段階 | RD0 | RD1 | RD2 | RD1回転 | 状態 | メモ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cube回転キャッシュ前 | - | 21 | 41 | 12-27 ms | 過去 | 立方体頂点の回転をブロック/面側で多く計算していた段階 |
+| Cube回転キャッシュ | - | 19 | 37 | 9-24 ms | 採用 | 8頂点のカメラ回転を1フレーム1回に集約 |
+| Face culling整理後 | 5 | 17 | 33 | 9-24 ms | 採用 | world-space face facing + 冗長なscreen-space backface判定を削除 |
+| 投影頂点キャッシュ | 5 | 18 | 34 | 9-24 ms | 不採用 | project()再利用を試したが約1ms悪化 |
+| Block frustum culling | 4 | 14 | 24 | 8-18 ms | 採用 | 画面外ブロックをface/project前に除外 |
+| Chunk frustum culling | 4 | 14 | 23 | 6-18 ms | 採用 | 画面外チャンクを512ブロック走査前に除外 |
+| Chunk配列直接アクセス | 4 | 13 | 21 | 6-17 ms | 採用 | getChunkBlock/getChunkVisibleFacesの範囲チェックを描画ループから除去 |
+| visibleFaces先読み | 4 | 13 | 21 | 6-17 ms | 不採用 | 実測差なし |
+| blockIndex++ | 4 | 13 | 21 | 6-17 ms | 差なし | 添字乗算を線形カウンタ化。性能差なし。コード簡素化目的なら残してよい |
+| 面色の事前計算 | 4 | 13 | 21 | 6-17 ms | 不採用 | 実測差なし。テーブル初期化が増えるため戻す判断 |
+
+### RD1 / RD2 の推移（簡易可視化）
+
+```text
+Cube回転キャッシュ前
+  RD1 21 ms  ████████████
+  RD2 41 ms  ████████████████████████
+Cube回転キャッシュ
+  RD1 19 ms  ███████████
+  RD2 37 ms  ██████████████████████
+Face culling整理後
+  RD1 17 ms  ██████████
+  RD2 33 ms  ███████████████████
+投影頂点キャッシュ
+  RD1 18 ms  ███████████
+  RD2 34 ms  ████████████████████
+Block frustum culling
+  RD1 14 ms  ████████
+  RD2 24 ms  ██████████████
+Chunk frustum culling
+  RD1 14 ms  ████████
+  RD2 23 ms  █████████████
+Chunk配列直接アクセス
+  RD1 13 ms  ████████
+  RD2 21 ms  ████████████
+visibleFaces先読み
+  RD1 13 ms  ████████
+  RD2 21 ms  ████████████
+blockIndex++
+  RD1 13 ms  ████████
+  RD2 21 ms  ████████████
+面色の事前計算
+  RD1 13 ms  ████████
+  RD2 21 ms  ████████████
+```
+
+## 試した最適化一覧
+
+| 最適化 | 結果 | 判断 |
+| --- | --- | --- |
+| LCD 12MHz化 | 351ms -> 245ms | 採用 |
+| LCD 24MHz化 | 245ms -> 175ms | 採用 |
+| RSPI 32bit転送 | 175ms -> 102ms | 採用 |
+| RSPI TX-only pipeline | 102ms -> 58ms | 採用 |
+| Depth scaleを三角形単位へ移動 | 約1ms改善 | 採用 |
+| Rasterizer pixel statsをSakuraで無効化 | 細かな固定コスト削減 | 採用 |
+| Cube頂点回転キャッシュ | RD1 21->19, RD2 41->37; 回転 12-27->9-24 | 採用 |
+| World-space face culling + backface整理 | RD2が33msまで改善 | 採用 |
+| Block frustum culling | RD1 17->14, RD2 33->24; 回転 9-24->8-18 | 採用 |
+| Chunk frustum culling | RD2 24->23; 回転min 8->6 | 採用 |
+| Chunk配列直接アクセス | RD1 14->13, RD2 23->21; 回転max 18->17 | 採用 |
+| 投影頂点キャッシュ | RD1 17->18, RD2 33->34 | 不採用 |
+| Renderer stats全面無効化 | 実測差なし | 不採用 |
+| visibleFaces先読み | 実測差なし | 不採用 |
+| blockIndex++ | 実測差なし | 差なし |
+| 面色の事前計算 | 実測差なし | 不採用 |
+
+## 補助計測
+
+| 項目 | 値 | 判断 | メモ |
+| --- | --- | --- | --- |
+| Z-buffer clear | 130-132 us | 最適化対象外 | RD1のRに対して1%未満 |
+| 静的RAM | 約75,160-75,232 bytes (約57.4%) | 継続監視 | World + framebuffer + 16bit depth bufferを含む基準 |
+
+## 測定値を追加する方法
+
+1. `performance_data.json` の `lcd` または `renderer` 配列へ1行追加する。
+2. `python3 generate_performance_docs.py` を実行する。
+3. 更新された `performance_log.md` と `performance_dashboard.html` を確認する。
+4. JSON・Markdown・HTMLをまとめてコミットする。
+
+Rendererの追加例:
+
+```json
+{
+  "stage": "Visible block list",
+  "rd0": 4,
+  "rd1": 11,
+  "rd2": 17,
+  "rotate_min": 5,
+  "rotate_max": 14,
+  "status": "採用",
+  "note": "visibleFaces != 0 のブロックだけ走査"
+}
+```
+
+## 注記
+
+- R は gameRender 系の実測時間、L は LCD 転送の実測時間。
+- R+L から算出した FPS は概算で、厳密な FRAME 計測値ではない。
+- 値が変わらなかった最適化も記録し、後から再検討できるように残す。
