@@ -44,8 +44,7 @@ static constexpr Vec3 cubeVertices[8] =
 
 struct CubeFace
 {
-    int vertices[4];
-
+    uint8_t vertices[4];
     uint8_t mask;
     uint8_t light;
 };
