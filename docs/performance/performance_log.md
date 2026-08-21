@@ -144,6 +144,7 @@ Rasterizer bounding box省略
 | Pixel loop OFF診断 | RD0 1ms / RD1 5ms / RD2 9ms | 継続 | まだボトルネックの主成分はscanline/setup側なのでそこを責める |
 | scanline loop自体を丸ごと飛ばし、triangle setupだけ実行する診断 | RD0 1ms / RD1 4ms / RD2 8ms | 継続 | 残り時間の中心は triangle setup と判明したのでそこからさらに分離する |
 | edge slope setup vs depth plane setup | RD0 1ms / RD1 3ms / RD2 7ms | 済 | Depth plane setupはRD1/RD2で約1ms→残っているsetupコストの大部分は別の場所でdepth plane setupは主因ではない |
+| Rasterizer slope setup OFF診断 | RD0 1 / RD1 3 / RD2 7 ms | edge slope除算は主因ではない | Depth setup OFF + Scanline OFFの値から変化なし |
 
 ## 測定値を追加する方法
 

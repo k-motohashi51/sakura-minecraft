@@ -3,5 +3,6 @@
 #define RASTERIZER_TRIM_SPAN_EDGES 0
 #define RASTERIZER_SKIP_SCANLINE_LOOP 1
 #define RASTERIZER_SKIP_DEPTH_SETUP 1
+#define RASTERIZER_SKIP_SLOPE_SETUP 1
 
 #include "../../src/rasterizer.cpp"

@@ -33,6 +33,10 @@ static volatile float rasterizerSetupDiagnosticSink = 0.0f;
 #define RASTERIZER_SKIP_DEPTH_SETUP 0
 #endif
 
+#ifndef RASTERIZER_SKIP_SLOPE_SETUP
+#define RASTERIZER_SKIP_SLOPE_SETUP 0
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -222,11 +226,17 @@ void drawTriangleDepth(
         return;
     }
 
-    float longDxDy = (bottom.x - top.x) / longDy;
+    bool hasUpper =
+        middle.y > top.y;
 
-    bool hasUpper = middle.y > top.y;
+    bool hasLower =
+        bottom.y > middle.y;
 
-    bool hasLower = bottom.y > middle.y;
+#if !RASTERIZER_SKIP_SLOPE_SETUP
+
+    float longDxDy =
+        (bottom.x - top.x) /
+        longDy;
 
     float upperDxDy = 0.0f;
     float lowerDxDy = 0.0f;
@@ -242,6 +252,14 @@ void drawTriangleDepth(
             (bottom.x - middle.x) /
             (bottom.y - middle.y);
     }
+
+#else
+
+    const float longDxDy = 0.0f;
+    const float upperDxDy = 0.0f;
+    const float lowerDxDy = 0.0f;
+
+#endif
 
     float area = edgeFunction(
         v0.x, v0.y,
