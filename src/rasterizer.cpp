@@ -54,8 +54,8 @@ static bool isTopLeftEdge(
     const ProjectedVertex& a,
     const ProjectedVertex& b)
 {
-    float dx = b.x - a.x;
-    float dy = b.y - a.y;
+    const float dx = b.x - a.x;
+    const float dy = b.y - a.y;
 
     return (dy < 0.0f) || (dy == 0.0f && dx > 0.0f);
 }
@@ -206,16 +206,16 @@ void drawTriangleDepth(
         std::swap(top, middle);
     }
 
-    float longDy = bottom.y - top.y;
+    const float longDy = bottom.y - top.y;
 
     if (longDy <= 0.0f) {
         return;
     }
 
-    bool hasUpper = middle.y > top.y;
-    bool hasLower = bottom.y > middle.y;
+    const bool hasUpper = middle.y > top.y;
+    const bool hasLower = bottom.y > middle.y;
 
-    float longDxDy = (bottom.x - top.x) / longDy;
+    const float longDxDy = (bottom.x - top.x) / longDy;
 
     float upperDxDy = 0.0f;
     float lowerDxDy = 0.0f;
@@ -227,7 +227,7 @@ void drawTriangleDepth(
         lowerDxDy = (bottom.x - middle.x) / (bottom.y - middle.y);
     }
 
-    float area = edgeFunction(
+    const float area = edgeFunction(
         v0.x, v0.y,
         v1.x, v1.y,
         v2.x, v2.y
@@ -238,7 +238,7 @@ void drawTriangleDepth(
     }
 
 #if RASTERIZER_TRIM_SPAN_EDGES
-    bool negativeArea = area < 0.0f;
+    const bool negativeArea = area < 0.0f;
 
     bool edge0TopLeft;
     bool edge1TopLeft;
