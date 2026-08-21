@@ -118,6 +118,7 @@ Visible block X mask
 | --- | --- | --- | --- |
 | Z-buffer clear | 130-132 us | 最適化対象外 | RD1のRに対して1%未満 |
 | 静的RAM | 約75,160-75,232 bytes (約57.4%) | 継続監視 | World + framebuffer + 16bit depth bufferを含む基準 |
+| Rasterizer OFF診断 | RD0 0ms / RD1 0ms / RD2 1ms | Rasterizerを次の主対象とする | 通常4/13/21msに対し、drawTriangleDepthを省略するとほぼ0ms |
 
 ## 測定値を追加する方法
 
