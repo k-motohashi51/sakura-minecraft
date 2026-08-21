@@ -9,37 +9,10 @@
 #define RASTERIZER_ENABLE_STATS 1
 #endif
 
-#ifndef RASTERIZER_SKIP_PIXEL_LOOP
-#define RASTERIZER_SKIP_PIXEL_LOOP 0
-#endif
-
-#if RASTERIZER_SKIP_PIXEL_LOOP
-static volatile uint32_t rasterizerDiagnosticSink = 0;
-#endif
-
 #ifndef RASTERIZER_TRIM_SPAN_EDGES
 #define RASTERIZER_TRIM_SPAN_EDGES 1
 #endif
 
-#ifndef RASTERIZER_SKIP_SCANLINE_LOOP
-#define RASTERIZER_SKIP_SCANLINE_LOOP 0
-#endif
-
-#if RASTERIZER_SKIP_SCANLINE_LOOP
-static volatile float rasterizerSetupDiagnosticSink = 0.0f;
-#endif
-
-#ifndef RASTERIZER_SKIP_DEPTH_SETUP
-#define RASTERIZER_SKIP_DEPTH_SETUP 0
-#endif
-
-#ifndef RASTERIZER_SKIP_SLOPE_SETUP
-#define RASTERIZER_SKIP_SLOPE_SETUP 0
-#endif
-
-#ifndef RASTERIZER_SKIP_ALL_SETUP
-#define RASTERIZER_SKIP_ALL_SETUP 0
-#endif
 
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
@@ -152,25 +125,8 @@ void drawTriangleDepth(
     RasterStats& stats)
 {
 
-#if RASTERIZER_SKIP_ALL_SETUP
-
-    (void)framebuffer;
-    (void)v0;
-    (void)v1;
-    (void)v2;
-    (void)color;
-    (void)stats;
-
-    return;
-
-#endif
-
 #if !RASTERIZER_ENABLE_STATS
     (void)stats;
-#endif
-
-#if RASTERIZER_SKIP_PIXEL_LOOP
-    uint32_t diagnosticPixelCount = 0;
 #endif
 
     constexpr float SCANLINE_EPSILON = 0.001f;
@@ -249,8 +205,6 @@ void drawTriangleDepth(
     bool hasLower =
         bottom.y > middle.y;
 
-#if !RASTERIZER_SKIP_SLOPE_SETUP
-
     float longDxDy =
         (bottom.x - top.x) /
         longDy;
@@ -269,14 +223,6 @@ void drawTriangleDepth(
             (bottom.x - middle.x) /
             (bottom.y - middle.y);
     }
-
-#else
-
-    const float longDxDy = 0.0f;
-    const float upperDxDy = 0.0f;
-    const float lowerDxDy = 0.0f;
-
-#endif
 
     float area = edgeFunction(
         v0.x, v0.y,
@@ -349,8 +295,6 @@ void drawTriangleDepth(
 
 #endif
 
-#if !RASTERIZER_SKIP_DEPTH_SETUP
-
     const float invArea =
         1.0f / area;
 
@@ -399,15 +343,6 @@ void drawTriangleDepth(
             dx1 * depthDelta2 -
             dx2 * depthDelta1
         ) * invDet;
-
-#else
-
-    const float depth0 = 0.0f;
-    const float stepDepthX = 0.0f;
-    const float stepDepthY = 0.0f;
-
-#endif
-
 
 #if RASTERIZER_TRIM_SPAN_EDGES
 
@@ -537,22 +472,6 @@ void drawTriangleDepth(
         depth0 +
         (startPx - v0.x) * stepDepthX +
         (startPy - v0.y) * stepDepthY;
-
-#if RASTERIZER_SKIP_SCANLINE_LOOP
-
-    // triangle setup自体が最適化で消されないようにする
-    rasterizerSetupDiagnosticSink +=
-        longXAtRow +
-        shortXAtRow +
-        longDxDy +
-        shortDxDy +
-        rowDepth +
-        stepDepthX +
-        stepDepthY;
-
-    return;
-
-#endif
 
     for (int y = firstY;
         y < endY;
@@ -752,15 +671,6 @@ void drawTriangleDepth(
                 rowDepth +
                 stepDepthX * xOffset;
 
-#if RASTERIZER_SKIP_PIXEL_LOOP
-
-            diagnosticPixelCount +=
-                static_cast<uint32_t>(
-                    spanEndX - spanBeginX
-                );
-
-            #else
-
             const int startIndex =
                 y * GAME_WIDTH +
                 spanBeginX;
@@ -805,8 +715,6 @@ void drawTriangleDepth(
                 *framebufferPtr =
                     color;
             }
-
-#endif
         }
 
         longXAtRow +=
@@ -826,10 +734,4 @@ void drawTriangleDepth(
 
         rowDepth += stepDepthY;
     }
-
-#if RASTERIZER_SKIP_PIXEL_LOOP
-    rasterizerDiagnosticSink +=
-        diagnosticPixelCount;
-#endif
-
 }
