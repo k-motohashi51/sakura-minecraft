@@ -335,6 +335,59 @@ static int projectWorldQuad(
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
 
+static inline int projectAndDrawTopFaceQuad(
+    float minX,
+    float maxX,
+    float faceY,
+    float minZ,
+    float maxZ,
+    Color8 color,
+    const Camera3D& camera,
+    float yawCos,
+    float yawSin,
+    float pitchCos,
+    float pitchSin,
+    Color8* framebuffer,
+    RasterStats& rasterStats)
+{
+    const Vec3 worldVertices[4] =
+    {
+        {minX, faceY, minZ},
+        {minX, faceY, maxZ},
+        {maxX, faceY, maxZ},
+        {maxX, faceY, minZ}
+    };
+
+    ProjectedVertex projected[4];
+
+    const int projectedCount =
+        projectWorldQuad(
+            worldVertices,
+            camera,
+            yawCos,
+            yawSin,
+            pitchCos,
+            pitchSin,
+            projected
+        );
+
+    if (projectedCount != 4) {
+        return projectedCount;
+    }
+
+    drawQuadDepth(
+        framebuffer,
+        projected[0],
+        projected[1],
+        projected[2],
+        projected[3],
+        color,
+        rasterStats
+    );
+
+    return 4;
+}
+
 static void renderMergedTopFaces(
     const Chunk& chunk,
     int baseX,
@@ -436,55 +489,32 @@ static void renderMergedTopFaces(
                             baseZ + localZ
                         ) + 0.5f;
 
-
-                    Vec3 worldVertices[4] =
-                    {
-                        {minX, faceY, minZ},
-                        {minX, faceY, maxZ},
-                        {maxX, faceY, maxZ},
-                        {maxX, faceY, minZ}
-                    };
-
-
                     const Color8 color =
                         getBlockFaceColor(
                             block,
                             255
                         );
 
-                    ProjectedVertex projected[4];
-
                     const int projectedCount =
-                        projectWorldQuad(
-                            worldVertices,
+                        projectAndDrawTopFaceQuad(
+                            minX,
+                            maxX,
+                            faceY,
+                            minZ,
+                            maxZ,
+                            color,
                             camera,
                             yawCos,
                             yawSin,
                             pitchCos,
                             pitchSin,
-                            projected
-                        );
-
-
-                    if (projectedCount == 4) {
-
-                        // 全頂点がnear planeより前。
-                        // 通常の高速なmerged Quad。
-                        drawQuadDepth(
                             framebuffer,
-                            projected[0],
-                            projected[1],
-                            projected[2],
-                            projected[3],
-                            color,
                             rasterStats
                         );
 
-                    } else if (projectedCount != 0) {
+                    if (projectedCount > 0 &&
+                        projectedCount < 4) {
 
-                        // merged Quadがnear planeをまたいでいる。
-                        // run全体を消さず、
-                        // 従来と同じ1ブロック単位へフォールバック。
                         for (int fallbackX = runStart;
                             fallbackX <= runEnd;
                             ++fallbackX) {
@@ -499,54 +529,19 @@ static void renderMergedTopFaces(
                                     baseX + fallbackX
                                 ) + 0.5f;
 
-
-                            Vec3 blockVertices[4] =
-                            {
-                                {
-                                    blockMinX,
-                                    faceY,
-                                    minZ
-                                },
-                                {
-                                    blockMinX,
-                                    faceY,
-                                    maxZ
-                                },
-                                {
-                                    blockMaxX,
-                                    faceY,
-                                    maxZ
-                                },
-                                {
-                                    blockMaxX,
-                                    faceY,
-                                    minZ
-                                }
-                            };
-
-
-                            ProjectedVertex blockProjected[4];
-
-                            if (projectWorldQuad(
-                                    blockVertices,
-                                    camera,
-                                    yawCos,
-                                    yawSin,
-                                    pitchCos,
-                                    pitchSin,
-                                    blockProjected) != 4) {
-
-                                continue;
-                            }
-
-
-                            drawQuadDepth(
-                                framebuffer,
-                                blockProjected[0],
-                                blockProjected[1],
-                                blockProjected[2],
-                                blockProjected[3],
+                            projectAndDrawTopFaceQuad(
+                                blockMinX,
+                                blockMaxX,
+                                faceY,
+                                minZ,
+                                maxZ,
                                 color,
+                                camera,
+                                yawCos,
+                                yawSin,
+                                pitchCos,
+                                pitchSin,
+                                framebuffer,
                                 rasterStats
                             );
                         }
@@ -635,54 +630,32 @@ static void renderMergedTopFaces(
                             baseZ + runEnd
                         ) + 0.5f;
 
-
-                    Vec3 worldVertices[4] =
-                    {
-                        {minX, faceY, minZ},
-                        {minX, faceY, maxZ},
-                        {maxX, faceY, maxZ},
-                        {maxX, faceY, minZ}
-                    };
-
-
                     const Color8 color =
                         getBlockFaceColor(
                             block,
                             255
                         );
 
-
-                    ProjectedVertex projected[4];
-
                     const int projectedCount =
-                        projectWorldQuad(
-                            worldVertices,
+                        projectAndDrawTopFaceQuad(
+                            minX,
+                            maxX,
+                            faceY,
+                            minZ,
+                            maxZ,
+                            color,
                             camera,
                             yawCos,
                             yawSin,
                             pitchCos,
                             pitchSin,
-                            projected
-                        );
-
-
-                    if (projectedCount == 4) {
-
-                        // 通常のmerged Quad
-                        drawQuadDepth(
                             framebuffer,
-                            projected[0],
-                            projected[1],
-                            projected[2],
-                            projected[3],
-                            color,
                             rasterStats
                         );
 
-                    } else if (projectedCount != 0) {
+                    if (projectedCount > 0 &&
+                        projectedCount < 4) {
 
-                        // near planeをまたいだ場合だけ、
-                        // Z方向の各ブロックへfallback
                         for (int fallbackZ = runStart;
                             fallbackZ <= runEnd;
                             ++fallbackZ) {
@@ -697,54 +670,19 @@ static void renderMergedTopFaces(
                                     baseZ + fallbackZ
                                 ) + 0.5f;
 
-
-                            Vec3 blockVertices[4] =
-                            {
-                                {
-                                    minX,
-                                    faceY,
-                                    blockMinZ
-                                },
-                                {
-                                    minX,
-                                    faceY,
-                                    blockMaxZ
-                                },
-                                {
-                                    maxX,
-                                    faceY,
-                                    blockMaxZ
-                                },
-                                {
-                                    maxX,
-                                    faceY,
-                                    blockMinZ
-                                }
-                            };
-
-
-                            ProjectedVertex blockProjected[4];
-
-                            if (projectWorldQuad(
-                                    blockVertices,
-                                    camera,
-                                    yawCos,
-                                    yawSin,
-                                    pitchCos,
-                                    pitchSin,
-                                    blockProjected) != 4) {
-
-                                continue;
-                            }
-
-
-                            drawQuadDepth(
-                                framebuffer,
-                                blockProjected[0],
-                                blockProjected[1],
-                                blockProjected[2],
-                                blockProjected[3],
+                            projectAndDrawTopFaceQuad(
+                                minX,
+                                maxX,
+                                faceY,
+                                blockMinZ,
+                                blockMaxZ,
                                 color,
+                                camera,
+                                yawCos,
+                                yawSin,
+                                pitchCos,
+                                pitchSin,
+                                framebuffer,
                                 rasterStats
                             );
                         }
