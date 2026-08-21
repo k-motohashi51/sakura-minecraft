@@ -388,6 +388,67 @@ static inline int projectAndDrawTopFaceQuad(
     return 4;
 }
 
+template <bool AlongX>
+static inline int topFaceIndex(
+    int runPosition,
+    int fixedPosition,
+    int y)
+{
+    const int localX =
+        AlongX
+            ? runPosition
+            : fixedPosition;
+
+    const int localZ =
+        AlongX
+            ? fixedPosition
+            : runPosition;
+
+    return
+        localX +
+        localZ * CHUNK_X +
+        y * CHUNK_X * CHUNK_Z;
+}
+
+template <bool AlongX>
+static inline int findTopFaceRunEnd(
+    const Chunk& chunk,
+    int runStart,
+    int fixedPosition,
+    int y,
+    BlockType block)
+{
+    const int runLimit =
+        AlongX
+            ? CHUNK_X
+            : CHUNK_Z;
+
+    int runPosition =
+        runStart + 1;
+
+    while (runPosition < runLimit) {
+
+        const int index =
+            topFaceIndex<AlongX>(
+                runPosition,
+                fixedPosition,
+                y
+            );
+
+        if (
+            (chunk.visibleFaces[index] &
+             FACE_POS_Y) == 0 ||
+            chunk.blocks[index] != block
+        ) {
+            break;
+        }
+
+        ++runPosition;
+    }
+
+    return runPosition - 1;
+}
+
 static void renderMergedTopFaces(
     const Chunk& chunk,
     int baseX,
@@ -423,9 +484,11 @@ static void renderMergedTopFaces(
                 while (localX < CHUNK_X) {
 
                     const int index =
-                        localX +
-                        localZ * CHUNK_X +
-                        y * CHUNK_X * CHUNK_Z;
+                        topFaceIndex<true>(
+                            localX,
+                            localZ,
+                            y
+                        );
 
                     if (
                         (chunk.visibleFaces[index] &
@@ -441,29 +504,17 @@ static void renderMergedTopFaces(
                     const int runStart =
                         localX;
 
-                    ++localX;
-
-                    while (localX < CHUNK_X) {
-
-                        const int nextIndex =
-                            localX +
-                            localZ * CHUNK_X +
-                            y * CHUNK_X * CHUNK_Z;
-
-                        if (
-                            (chunk.visibleFaces[nextIndex] &
-                            FACE_POS_Y) == 0 ||
-                            chunk.blocks[nextIndex] != block
-                        ) {
-                            break;
-                        }
-
-                        ++localX;
-                    }
-
                     const int runEnd =
-                        localX - 1;
+                        findTopFaceRunEnd<true>(
+                            chunk,
+                            runStart,
+                            localZ,
+                            y,
+                            block
+                        );
 
+                    localX =
+                        runEnd + 1;
 
                     const float minX =
                         static_cast<float>(
@@ -561,9 +612,11 @@ static void renderMergedTopFaces(
                 while (localZ < CHUNK_Z) {
 
                     const int index =
-                        localX +
-                        localZ * CHUNK_X +
-                        y * CHUNK_X * CHUNK_Z;
+                        topFaceIndex<false>(
+                            localZ,
+                            localX,
+                            y
+                        );
 
                     if (
                         (chunk.visibleFaces[index] &
@@ -579,32 +632,17 @@ static void renderMergedTopFaces(
                     const int runStart =
                         localZ;
 
-                    ++localZ;
-
-
-                    // 同じBlockTypeかつ上面露出が
-                    // 続く範囲をZ方向へまとめる
-                    while (localZ < CHUNK_Z) {
-
-                        const int nextIndex =
-                            localX +
-                            localZ * CHUNK_X +
-                            y * CHUNK_X * CHUNK_Z;
-
-                        if (
-                            (chunk.visibleFaces[nextIndex] &
-                            FACE_POS_Y) == 0 ||
-                            chunk.blocks[nextIndex] != block
-                        ) {
-                            break;
-                        }
-
-                        ++localZ;
-                    }
-
                     const int runEnd =
-                        localZ - 1;
+                        findTopFaceRunEnd<false>(
+                            chunk,
+                            runStart,
+                            localX,
+                            y,
+                            block
+                        );
 
+                    localZ =
+                        runEnd + 1;
 
                     const float minX =
                         static_cast<float>(
