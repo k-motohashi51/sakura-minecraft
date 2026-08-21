@@ -592,6 +592,91 @@ static inline void renderTopFaceRun(
     }
 }
 
+template <bool AlongX>
+static inline void renderTopFaceRunsForLayer(
+    const Chunk& chunk,
+    int baseX,
+    int baseZ,
+    int y,
+    const Camera3D& camera,
+    float yawCos,
+    float yawSin,
+    float pitchCos,
+    float pitchSin,
+    Color8* framebuffer,
+    RasterStats& rasterStats)
+{
+    const int fixedLimit =
+        AlongX
+            ? CHUNK_Z
+            : CHUNK_X;
+
+    const int runLimit =
+        AlongX
+            ? CHUNK_X
+            : CHUNK_Z;
+
+    for (int fixedPosition = 0;
+        fixedPosition < fixedLimit;
+        ++fixedPosition) {
+
+        int runPosition = 0;
+
+        while (runPosition < runLimit) {
+
+            const int index =
+                topFaceIndex<AlongX>(
+                    runPosition,
+                    fixedPosition,
+                    y
+                );
+
+            if (
+                (chunk.visibleFaces[index] &
+                 FACE_POS_Y) == 0
+            ) {
+                ++runPosition;
+                continue;
+            }
+
+            const BlockType block =
+                chunk.blocks[index];
+
+            const int runStart =
+                runPosition;
+
+            const int runEnd =
+                findTopFaceRunEnd<AlongX>(
+                    chunk,
+                    runStart,
+                    fixedPosition,
+                    y,
+                    block
+                );
+
+            runPosition =
+                runEnd + 1;
+
+            renderTopFaceRun<AlongX>(
+                baseX,
+                baseZ,
+                y,
+                fixedPosition,
+                runStart,
+                runEnd,
+                block,
+                camera,
+                yawCos,
+                yawSin,
+                pitchCos,
+                pitchSin,
+                framebuffer,
+                rasterStats
+            );
+        }
+    }
+}
+
 static void renderMergedTopFaces(
     const Chunk& chunk,
     int baseX,
@@ -617,129 +702,36 @@ static void renderMergedTopFaces(
 
         if (mergeTopAlongX) {
 
-            for (int localZ = 0;
-                localZ < CHUNK_Z;
-                ++localZ) {
+            renderTopFaceRunsForLayer<true>(
+                chunk,
+                baseX,
+                baseZ,
+                y,
+                camera,
+                yawCos,
+                yawSin,
+                pitchCos,
+                pitchSin,
+                framebuffer,
+                rasterStats
+            );
 
-
-                int localX = 0;
-
-                while (localX < CHUNK_X) {
-
-                    const int index =
-                        topFaceIndex<true>(
-                            localX,
-                            localZ,
-                            y
-                        );
-
-                    if (
-                        (chunk.visibleFaces[index] &
-                        FACE_POS_Y) == 0
-                    ) {
-                        ++localX;
-                        continue;
-                    }
-
-                    const BlockType block =
-                        chunk.blocks[index];
-
-                    const int runStart =
-                        localX;
-
-                    const int runEnd =
-                        findTopFaceRunEnd<true>(
-                            chunk,
-                            runStart,
-                            localZ,
-                            y,
-                            block
-                        );
-
-                    localX =
-                        runEnd + 1;
-
-                    renderTopFaceRun<true>(
-                        baseX,
-                        baseZ,
-                        y,
-                        localZ,
-                        runStart,
-                        runEnd,
-                        block,
-                        camera,
-                        yawCos,
-                        yawSin,
-                        pitchCos,
-                        pitchSin,
-                        framebuffer,
-                        rasterStats
-                    );
-                }
-            }
         } else {
         
-            // Z方向へrunを伸ばす。
-            // localXを固定してlocalZを走査する。
-            for (int localX = 0;
-                localX < CHUNK_X;
-                ++localX) {
+             renderTopFaceRunsForLayer<false>(
+                chunk,
+                baseX,
+                baseZ,
+                y,
+                camera,
+                yawCos,
+                yawSin,
+                pitchCos,
+                pitchSin,
+                framebuffer,
+                rasterStats
+            );
 
-                int localZ = 0;
-
-                while (localZ < CHUNK_Z) {
-
-                    const int index =
-                        topFaceIndex<false>(
-                            localZ,
-                            localX,
-                            y
-                        );
-
-                    if (
-                        (chunk.visibleFaces[index] &
-                        FACE_POS_Y) == 0
-                    ) {
-                        ++localZ;
-                        continue;
-                    }
-
-                    const BlockType block =
-                        chunk.blocks[index];
-
-                    const int runStart =
-                        localZ;
-
-                    const int runEnd =
-                        findTopFaceRunEnd<false>(
-                            chunk,
-                            runStart,
-                            localX,
-                            y,
-                            block
-                        );
-
-                    localZ =
-                        runEnd + 1;
-
-                    renderTopFaceRun<false>(
-                        baseX,
-                        baseZ,
-                        y,
-                        localX,
-                        runStart,
-                        runEnd,
-                        block,
-                        camera,
-                        yawCos,
-                        yawSin,
-                        pitchCos,
-                        pitchSin,
-                        framebuffer,
-                        rasterStats
-                    );
-                }
-            }
         }
     }
 }
