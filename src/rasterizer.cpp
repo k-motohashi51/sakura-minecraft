@@ -8,6 +8,14 @@
 #define RASTERIZER_ENABLE_STATS 1
 #endif
 
+#ifndef RASTERIZER_SKIP_PIXEL_LOOP
+#define RASTERIZER_SKIP_PIXEL_LOOP 0
+#endif
+
+#if RASTERIZER_SKIP_PIXEL_LOOP
+static volatile uint32_t rasterizerDiagnosticSink = 0;
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -93,6 +101,10 @@ void drawTriangleDepth(
 
 #if !RASTERIZER_ENABLE_STATS
     (void)stats;
+#endif
+
+#if RASTERIZER_SKIP_PIXEL_LOOP
+    uint32_t diagnosticPixelCount = 0;
 #endif
 
     constexpr float SCANLINE_EPSILON = 0.001f;
@@ -412,23 +424,26 @@ void drawTriangleDepth(
                     rowDepth +
                     stepDepthX * xOffset;
 
+#if RASTERIZER_SKIP_PIXEL_LOOP
+
+                diagnosticPixelCount +=
+                    static_cast<uint32_t>(
+                        spanEndX - spanBeginX
+                    );
+
+                #else
+
                 for (int x = spanBeginX;
                     x < spanEndX;
                     ++x) {
 
 #if RASTERIZER_ENABLE_STATS
-    ++stats.pixelsTested;
+                    ++stats.pixelsTested;
 #endif
 
                     float currentDepth =
                         depth;
 
-#if RASTERIZER_ENABLE_STATS
-    // trim済みspanはすべてtriangle内部として扱う
-    ++stats.pixelsInside;
-#endif
-
-                    // 次のX pixel
                     depth += stepDepthX;
 
                     uint16_t newDepth =
@@ -445,7 +460,7 @@ void drawTriangleDepth(
                     }
 
 #if RASTERIZER_ENABLE_STATS
-    ++stats.pixelsDepthPassed;
+                    ++stats.pixelsDepthPassed;
 #endif
 
                     depthBuffer[index] =
@@ -454,6 +469,8 @@ void drawTriangleDepth(
                     framebuffer[index] =
                         color;
                 }
+
+#endif
             }
         }
 
@@ -475,4 +492,10 @@ void drawTriangleDepth(
 
         rowDepth += stepDepthY;
     }
+
+#if RASTERIZER_SKIP_PIXEL_LOOP
+    rasterizerDiagnosticSink +=
+        diagnosticPixelCount;
+#endif
+
 }
