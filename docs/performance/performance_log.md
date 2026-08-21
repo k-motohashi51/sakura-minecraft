@@ -175,6 +175,7 @@ Y face early culling
 | 6-direction early face camera culling | RD0 2, RD1 4, RD2 6; 回転 3-6で変化なし | 不採用 |
 | LCD RGB332→RGB565 packed LUT | 58ms -> 58ms（実測差なし） | 不採用 |
 | LCD 論理走査線の偶奇交互更新 | L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26 | 採用 |
+| LCD interlaced regionまとめ | 1-row 31ms / 2-row 30ms / 4-row 30ms | 2-row以上の効果小 |
 
 ## 補助計測
 
