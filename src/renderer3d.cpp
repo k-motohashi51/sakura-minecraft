@@ -397,28 +397,32 @@ RenderStats renderVoxelWorld(
                         int x = baseX + localX;
                         int z = baseZ + localZ;
 
+            #if RENDERER_ENABLE_STATS  
+                                    ++stats.blocksTested;
+            #endif
+
+            const int blockIndex =
+                localX +
+                localZ * CHUNK_X +
+                y * CHUNK_X * CHUNK_Z;
+
+            BlockType block =
+                chunk.blocks[
+                    blockIndex
+                ];
+
+            if (block == BlockType::Air) {
+                continue;
+            }
+
 #if RENDERER_ENABLE_STATS  
-                        ++stats.blocksTested;
+            ++stats.solidBlocks;
 #endif
 
-                        BlockType block =
-                            getChunkBlock(chunk, localX, y, localZ);
-
-                        if (block == BlockType::Air) {
-                            continue;
-                        }
-
-#if RENDERER_ENABLE_STATS
-                        ++stats.solidBlocks;
-#endif
-
-                        uint8_t visibleFaces =
-                            getChunkVisibleFaces(
-                                chunk,
-                                localX,
-                                y,
-                                localZ
-                            );
+            uint8_t visibleFaces =
+                chunk.visibleFaces[
+                    blockIndex
+                ];
 
 #if RENDERER_ENABLE_STATS
                         stats.facesTested += 6;
