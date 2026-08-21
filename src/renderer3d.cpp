@@ -29,7 +29,7 @@ static constexpr float FRUSTUM_VERTICAL_PLANE_NORM = 1.25f;
 static constexpr float CHUNK_BOUND_RADIUS = 6.9282032f;
 static constexpr float BLOCK_BOUND_RADIUS = 0.8660254f;
 
-static const Vec3 cubeVertices[8] =
+static constexpr Vec3 cubeVertices[8] =
 {
     {-0.5f, -0.5f, -0.5f},
     { 0.5f, -0.5f, -0.5f},
@@ -50,7 +50,7 @@ struct CubeFace
     uint8_t light;
 };
 
-static const CubeFace cubeFaces[6] =
+static constexpr CubeFace cubeFaces[6] =
 {
     {{0, 3, 2, 1}, FACE_NEG_Z, 210},
     {{4, 5, 6, 7}, FACE_POS_Z, 170},
@@ -1060,7 +1060,7 @@ RenderStats renderVoxelWorld(
                                         face.vertices[i]
                                     ];
 
-                                Vec3 p{
+                                const Vec3 p{
                                     blockViewPosition.x +
                                         vertexOffset.x,
 
