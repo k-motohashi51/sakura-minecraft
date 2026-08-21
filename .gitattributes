@@ -1,0 +1,4 @@
+platform/sakura/.cproject whitespace=cr-at-eol
+platform/sakura/.project whitespace=cr-at-eol
+platform/sakura/.settings/** whitespace=cr-at-eol
+memory_usage.csv whitespace=cr-at-eol
