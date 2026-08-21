@@ -256,7 +256,7 @@ void lcdInit()
     tftInit();
 }
 
-void lcdPresentFramebuffer2x(
+static void lcdPresentFramebufferFull2x(
     const Color8* framebuffer)
 {
     // 160x120
@@ -321,4 +321,87 @@ void lcdPresentFramebuffer2x(
     rspiEndWriteOnly32();
 
     digitalWrite(TFT_CS, HIGH);
+}
+
+static void lcdPresentLogicalRow2x(
+    const Color8* framebuffer,
+    int y)
+{
+    const int lcdY = y * 2;
+
+    tftSetAddressWindow(
+        0,
+        static_cast<uint16_t>(lcdY),
+        319,
+        static_cast<uint16_t>(lcdY + 1)
+    );
+
+    digitalWrite(TFT_DC, HIGH);
+    digitalWrite(TFT_CS, LOW);
+
+    rspiBeginWriteOnly32();
+
+    bool firstTransfer = true;
+
+    const Color8* row =
+        &framebuffer[y * GAME_WIDTH];
+
+    for (int repeatY = 0;
+        repeatY < 2;
+        ++repeatY) {
+
+        for (int x = 0;
+            x < GAME_WIDTH;
+            ++x) {
+
+            const uint16_t color =
+                color8ToRgb565(row[x]);
+
+            const uint32_t packed =
+                (
+                    static_cast<uint32_t>(color)
+                    << 16
+                ) |
+                static_cast<uint32_t>(color);
+
+            rspiWriteNext32(
+                packed,
+                firstTransfer
+            );
+
+            firstTransfer = false;
+        }
+    }
+
+    rspiEndWriteOnly32();
+
+    digitalWrite(TFT_CS, HIGH);
+}
+
+void lcdPresentFramebuffer2x(
+    const Color8* framebuffer)
+{
+    static bool firstFrame = true;
+    static int fieldParity = 0;
+
+    if (firstFrame) {
+        lcdPresentFramebufferFull2x(
+            framebuffer
+        );
+
+        firstFrame = false;
+        return;
+    }
+
+    for (int y = fieldParity;
+        y < GAME_HEIGHT;
+        y += 2) {
+
+        lcdPresentLogicalRow2x(
+            framebuffer,
+            y
+        );
+    }
+
+    fieldParity ^= 1;
 }

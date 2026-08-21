@@ -12,7 +12,8 @@
     {"stage": "SPI 12MHz / 8bit", "ms": 245, "status": "過去"},
     {"stage": "SPI 24MHz / 8bit", "ms": 175, "status": "過去"},
     {"stage": "RSPI 24MHz / 32bit", "ms": 102, "status": "過去"},
-    {"stage": "RSPI 24MHz / 32bit TX pipeline", "ms": 58, "status": "採用"}
+    {"stage": "RSPI 24MHz / 32bit TX pipeline", "ms": 58, "status": "採用"},
+    {"stage": "RSPI 24MHz / 32bit interlaced logical rows", "ms": 31, "status": "採用"}
   ],
   "renderer": [
     {
@@ -338,6 +339,7 @@
     {"name": "Top-face run X/Z方向切替", "result": "RD0 2, RD1 5, RD2 8を維持; 回転max 8->7", "decision": "採用"},
     {"name": "Merged top-face block early skip", "result": "RD1 5->4, RD2 8->7; 回転 3-7維持", "decision": "採用"},
     {"name": "6-direction early face camera culling", "result": "RD0 2, RD1 4, RD2 6; 回転 3-6で変化なし", "decision": "不採用"},
-    {"name": "LCD RGB332→RGB565 packed LUT", "result": "58ms -> 58ms（実測差なし）", "decision": "不採用"}
+    {"name": "LCD RGB332→RGB565 packed LUT", "result": "58ms -> 58ms（実測差なし）", "decision": "不採用"},
+    {"name": "LCD 論理走査線の偶奇交互更新", "result": "L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26", "decision": "採用"}
   ]
 }

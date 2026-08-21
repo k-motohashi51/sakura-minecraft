@@ -4,17 +4,17 @@
 
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
-- 最新 LCD 転送: **58 ms**
+- 最新 LCD 転送: **31 ms**
 - 最新採用 Renderer: **RD0 2 / RD1 4 / RD2 6 ms**
 - 最新採用 RD1 回転時: **3-6 ms**
 
 ## サマリー
 
-- LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
+- LCD: **351 -> 31 ms**（91.2%削減、約11.32倍）
 - Renderer RD1: **21 -> 4 ms**（81.0%削減）
 - Renderer RD2: **41 -> 6 ms**（85.4%削減）
 - RD1回転時: **12-27 -> 3-6 ms**
-- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **62 ms (16.1 fps)** / RD2 **64 ms (15.6 fps)**
+- 現在の概算 R+L: RD0 **33 ms (30.3 fps)** / RD1 **35 ms (28.6 fps)** / RD2 **37 ms (27.0 fps)**
 
 ## LCD転送
 
@@ -25,6 +25,7 @@
 | SPI 24MHz / 8bit | 175 | 過去 |
 | RSPI 24MHz / 32bit | 102 | 過去 |
 | RSPI 24MHz / 32bit TX pipeline | 58 | 採用 |
+| RSPI 24MHz / 32bit interlaced logical rows | 31 | 採用 |
 
 ```text
 351 ms  ████████████████████████████  SPI 6MHz / 8bit
@@ -32,9 +33,10 @@
 175 ms  ██████████████  SPI 24MHz / 8bit
 102 ms  ████████  RSPI 24MHz / 32bit
  58 ms  █████  RSPI 24MHz / 32bit TX pipeline
+ 31 ms  ██  RSPI 24MHz / 32bit interlaced logical rows
 ```
 
-24MHz・320x240・RGB565 の純粋なビット転送時間は約 **51.2 ms**。現在の 58 ms はその約 **88.3%** の線速度相当です。
+24MHz・320x240・RGB565 の純粋なビット転送時間は約 **51.2 ms**。現在の 31 ms はその約 **165.2%** の線速度相当です。
 
 ## 3D Renderer
 
@@ -172,6 +174,7 @@ Y face early culling
 | Merged top-face block early skip | RD1 5->4, RD2 8->7; 回転 3-7維持 | 採用 |
 | 6-direction early face camera culling | RD0 2, RD1 4, RD2 6; 回転 3-6で変化なし | 不採用 |
 | LCD RGB332→RGB565 packed LUT | 58ms -> 58ms（実測差なし） | 不採用 |
+| LCD 論理走査線の偶奇交互更新 | L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26 | 採用 |
 
 ## 補助計測
 
