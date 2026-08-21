@@ -63,6 +63,7 @@
 | Top-face run X/Z方向切替 | 2 | 5 | 8 | 3-7 ms | 採用 | 視線が±Z寄りならX方向、±X寄りならZ方向へ上面runを結合。静止性能を維持しつつ回転時max 8->7ms |
 | Merged top-face block early skip | 2 | 4 | 7 | 3-7 ms | 採用 | FACE_POS_Yをrun描画後にvisibleFacesから除去し、上面しか持たないblockを座標変換・frustum判定前にskip |
 | Y face early culling | 2 | 4 | 6 | 3-6 ms | 採用 | block座標変換前にカメラ位置から±Y面を除外し、visibleFacesが0になったblockを早期skip |
+| 6-direction early face camera culling | 2 | 4 | 6 | 3-6 ms | 不採用 | ±X/±Y/±Zのcamera facing判定をblock座標変換前へ移動し、後段のisFaceFacingCameraも省略したが実測差なし。コード量増加のためY面early cullのみへ戻す |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -136,6 +137,9 @@ Merged top-face block early skip
 Y face early culling
   RD1  4 ms  ██
   RD2  6 ms  ████
+6-direction early face camera culling
+  RD1  4 ms  ██
+  RD2  6 ms  ████
 ```
 
 ## 試した最適化一覧
@@ -166,6 +170,7 @@ Y face early culling
 | Merged top-face near-plane fallback | RD0 2, RD1 5, RD2 8; 回転 3-8。描画欠け解消 | 採用 |
 | Top-face run X/Z方向切替 | RD0 2, RD1 5, RD2 8を維持; 回転max 8->7 | 採用 |
 | Merged top-face block early skip | RD1 5->4, RD2 8->7; 回転 3-7維持 | 採用 |
+| 6-direction early face camera culling | RD0 2, RD1 4, RD2 6; 回転 3-6で変化なし | 不採用 |
 
 ## 補助計測
 
