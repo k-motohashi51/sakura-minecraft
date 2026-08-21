@@ -245,13 +245,10 @@ void drawTriangleDepth(
     bool edge2TopLeft;
 
     if (negativeArea) {
-
         edge0TopLeft = isTopLeftEdge(v1, v2); // w0 = edge(v1 -> v2)
         edge1TopLeft = isTopLeftEdge(v2, v0); // w1 = edge(v2 -> v0)
         edge2TopLeft = isTopLeftEdge(v0, v1); // w2 = edge(v0 -> v1)
-
     } else {
-
         // 逆 winding の場合はedge方向も反転して
         // 同じtop-left規則に揃える
         edge0TopLeft = isTopLeftEdge(v2, v1);
@@ -382,7 +379,7 @@ void drawTriangleDepth(
 
         if (spanBeginX < spanEndX) {
 
-            float beginOffset = static_cast<float>(spanBeginX - minX);
+            const float beginOffset = static_cast<float>(spanBeginX - minX);
 
             beginW0 = rowW0 + stepX0 * beginOffset;
             beginW1 = rowW1 + stepX1 * beginOffset;
@@ -403,13 +400,14 @@ void drawTriangleDepth(
                 beginW1 += stepX1;
                 beginW2 += stepX2;
             }
+
         }
 
         if (spanBeginX < spanEndX) {
 
-            int lastX = spanEndX - 1;
+            const int lastX = spanEndX - 1;
 
-            float endOffset = static_cast<float>(lastX - minX);
+            const float endOffset = static_cast<float>(lastX - minX);
 
             float endW0 = rowW0 + stepX0 * endOffset;
             float endW1 = rowW1 + stepX1 * endOffset;
@@ -430,6 +428,7 @@ void drawTriangleDepth(
                 endW1 -= stepX1;
                 endW2 -= stepX2;
             }
+
         }
 #endif
 
