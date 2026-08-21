@@ -234,6 +234,16 @@
       "rotate_max": 7,
       "status": "採用",
       "note": "FACE_POS_Yをrun描画後にvisibleFacesから除去し、上面しか持たないblockを座標変換・frustum判定前にskip"
+    },
+    {
+      "stage": "Y face early culling",
+      "rd0": 2,
+      "rd1": 4,
+      "rd2": 6,
+      "rotate_min": 3,
+      "rotate_max": 6,
+      "status": "採用",
+      "note": "block座標変換前にカメラ位置から±Y面を除外し、visibleFacesが0になったblockを早期skip"
     }
   ],
   "micro_measurements": [

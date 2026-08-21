@@ -976,6 +976,39 @@ RenderStats renderVoxelWorld(
 
                         #endif
 
+                        // Y方向の面はblock座標変換前に
+                        // カメラとの位置関係だけで除外できる。
+                        const float blockY =
+                            static_cast<float>(y);
+
+                        // -Y面がカメラを向く条件は
+                        // camera.y < y - 0.5 のときだけ。
+                        if (camera.position.y >=
+                            blockY - 0.5f) {
+
+                            visibleFaces &=
+                                static_cast<uint8_t>(
+                                    ~FACE_NEG_Y
+                                );
+                        }
+
+                        // +Y面がカメラを向く条件は
+                        // camera.y > y + 0.5 のときだけ。
+                        // Top-face merge有効時には既に消えているが、
+                        // genericな判定として入れておく。
+                        if (camera.position.y <=
+                            blockY + 0.5f) {
+
+                            visibleFaces &=
+                                static_cast<uint8_t>(
+                                    ~FACE_POS_Y
+                                );
+                        }
+
+                        if (visibleFaces == 0) {
+                            continue;
+                        }
+
                         // ブロック中心をカメラ座標へ変換。
                         // これは面・頂点ごとではなくブロックごとに1回だけ行う。
                         Vec3 blockViewPosition{

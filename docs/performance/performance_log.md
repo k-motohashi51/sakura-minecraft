@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 2 / RD1 4 / RD2 7 ms**
-- 最新採用 RD1 回転時: **3-7 ms**
+- 最新採用 Renderer: **RD0 2 / RD1 4 / RD2 6 ms**
+- 最新採用 RD1 回転時: **3-6 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
 - Renderer RD1: **21 -> 4 ms**（81.0%削減）
-- Renderer RD2: **41 -> 7 ms**（82.9%削減）
-- RD1回転時: **12-27 -> 3-7 ms**
-- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **62 ms (16.1 fps)** / RD2 **65 ms (15.4 fps)**
+- Renderer RD2: **41 -> 6 ms**（85.4%削減）
+- RD1回転時: **12-27 -> 3-6 ms**
+- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **62 ms (16.1 fps)** / RD2 **64 ms (15.6 fps)**
 
 ## LCD転送
 
@@ -62,6 +62,7 @@
 | Top-face X run merge + near fallback | 2 | 5 | 8 | 3-8 ms | 採用 | merged quadがnear planeをまたぐ場合だけ1ブロック単位quadへfallback。描画欠けを解消 |
 | Top-face run X/Z方向切替 | 2 | 5 | 8 | 3-7 ms | 採用 | 視線が±Z寄りならX方向、±X寄りならZ方向へ上面runを結合。静止性能を維持しつつ回転時max 8->7ms |
 | Merged top-face block early skip | 2 | 4 | 7 | 3-7 ms | 採用 | FACE_POS_Yをrun描画後にvisibleFacesから除去し、上面しか持たないblockを座標変換・frustum判定前にskip |
+| Y face early culling | 2 | 4 | 6 | 3-6 ms | 採用 | block座標変換前にカメラ位置から±Y面を除外し、visibleFacesが0になったblockを早期skip |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -132,6 +133,9 @@ Top-face run X/Z方向切替
 Merged top-face block early skip
   RD1  4 ms  ██
   RD2  7 ms  ████
+Y face early culling
+  RD1  4 ms  ██
+  RD2  6 ms  ████
 ```
 
 ## 試した最適化一覧
