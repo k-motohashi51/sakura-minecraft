@@ -744,34 +744,23 @@ RenderStats renderVoxelWorld(
 
     // カメラ回転は1フレーム中変化しないので
     // sin/cosをここで一度だけ計算する
-    float yawAngle =
-        -camera.yaw;
+    const float yawAngle = -camera.yaw;
+    const float pitchAngle = -camera.pitch;
 
-    float pitchAngle =
-        -camera.pitch;
-
-    float yawCos =
-        std::cos(yawAngle);
-
-    float yawSin =
-        std::sin(yawAngle);
+    const float yawCos = std::cos(yawAngle);
+    const float yawSin = std::sin(yawAngle);
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
 
     // ±Z方向を向いているときはX方向に結合。
     // ±X方向を向いているときはZ方向に結合。
     // 長いQuadが視線の奥行方向へ伸びにくくする。
-    const bool mergeTopAlongX =
-        std::abs(yawCos) >=
-        std::abs(yawSin);
+    const bool mergeTopAlongX = std::abs(yawCos) >= std::abs(yawSin);
 
 #endif
 
-    float pitchCos =
-        std::cos(pitchAngle);
-
-    float pitchSin =
-        std::sin(pitchAngle);
+    const float pitchCos = std::cos(pitchAngle);
+    const float pitchSin = std::sin(pitchAngle);
 
     // 立方体のローカル頂点は全ブロック共通なので、
     // カメラ回転だけ1フレームに1回計算する
@@ -779,7 +768,7 @@ RenderStats renderVoxelWorld(
 
     for (int i = 0; i < 8; ++i) {
 
-        Vec3 p =
+        const Vec3 p =
             rotateY(
                 cubeVertices[i],
                 yawCos,
@@ -797,7 +786,7 @@ RenderStats renderVoxelWorld(
     clearDepthBuffer();
 
     // カメラがいるチャンク
-    int cameraChunkX =
+    const int cameraChunkX =
         static_cast<int>(
             std::floor(
                 camera.position.x /
@@ -805,7 +794,7 @@ RenderStats renderVoxelWorld(
             )
         );
 
-    int cameraChunkZ =
+    const int cameraChunkZ =
         static_cast<int>(
             std::floor(
                 camera.position.z /
@@ -814,25 +803,25 @@ RenderStats renderVoxelWorld(
         );
 
     // 描画するチャンク範囲
-    int minChunkX =
+    const int minChunkX =
         std::max(
             0,
             cameraChunkX - settings.renderDistanceChunks
     );
 
-    int maxChunkX =
+    const int maxChunkX =
         std::min(
             WORLD_CHUNKS_X - 1,
             cameraChunkX + settings.renderDistanceChunks
         );
 
-    int minChunkZ =
+    const int minChunkZ =
         std::max(
             0,
             cameraChunkZ - settings.renderDistanceChunks
         );
 
-    int maxChunkZ =
+    const int maxChunkZ =
         std::min(
             WORLD_CHUNKS_Z - 1,
             cameraChunkZ + settings.renderDistanceChunks
@@ -846,12 +835,8 @@ RenderStats renderVoxelWorld(
             chunkX <= maxChunkX;
             ++chunkX) {
 
-            int baseX =
-                chunkX * CHUNK_X;
-
-            int baseZ =
-                chunkZ * CHUNK_Z;
-
+            const int baseX = chunkX * CHUNK_X;
+            const int baseZ = chunkZ * CHUNK_Z;
 
             // 8x8x8チャンクの中心
             Vec3 chunkViewPosition{
@@ -927,14 +912,14 @@ RenderStats renderVoxelWorld(
                         localX < CHUNK_X;
                         ++localX, ++blockIndex) {
 
-                        int x = baseX + localX;
-                        int z = baseZ + localZ;
+                        const int x = baseX + localX;
+                        const int z = baseZ + localZ;
 
 #if RENDERER_ENABLE_STATS
                         ++stats.blocksTested;
 #endif
 
-                        BlockType block =
+                        const BlockType block =
                             chunk.blocks[
                                 blockIndex
                             ];
