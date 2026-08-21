@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 2 / RD1 6 / RD2 10 ms**
-- 最新採用 RD1 回転時: **3-7 ms**
+- 最新採用 Renderer: **RD0 2 / RD1 5 / RD2 8 ms**
+- 最新採用 RD1 回転時: **3-8 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
-- Renderer RD1: **21 -> 6 ms**（71.4%削減）
-- Renderer RD2: **41 -> 10 ms**（75.6%削減）
-- RD1回転時: **12-27 -> 3-7 ms**
-- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **64 ms (15.6 fps)** / RD2 **68 ms (14.7 fps)**
+- Renderer RD1: **21 -> 5 ms**（76.2%削減）
+- Renderer RD2: **41 -> 8 ms**（80.5%削減）
+- RD1回転時: **12-27 -> 3-8 ms**
+- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **63 ms (15.9 fps)** / RD2 **66 ms (15.2 fps)**
 
 ## LCD転送
 
@@ -58,6 +58,8 @@
 | Rasterizer bounding box省略 | 2 | 7 | 12 | 3-9 ms | 採用 | trim無効時はtriangle bounding boxを作らず、scanlineを直接画面範囲へclamp |
 | Quad rasterizer | 2 | 6 | 10 | 3-7 ms | 採用 | 1 block faceを2 triangleではなく1 quadとしてscanline rasterize |
 | Quad pixel depth固定小数点化 | 2 | 6 | 10 | 3-7 ms | 不採用 | pixel loopのdepth補間をQ20.12化したが実測差なし |
+| Top-face X run merge | 2 | 5 | 8 | 1-5 ms | 不採用 | FACE_POS_YをX方向runで結合。高速化したが、±X方向の前後移動時にmerged quadがnear planeをまたぐと帯状に描画欠けした |
+| Top-face X run merge + near fallback | 2 | 5 | 8 | 3-8 ms | 採用 | merged quadがnear planeをまたぐ場合だけ1ブロック単位quadへfallback。描画欠けを解消 |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -116,6 +118,12 @@ Quad rasterizer
 Quad pixel depth固定小数点化
   RD1  6 ms  ████
   RD2 10 ms  ██████
+Top-face X run merge
+  RD1  5 ms  ███
+  RD2  8 ms  █████
+Top-face X run merge + near fallback
+  RD1  5 ms  ███
+  RD2  8 ms  █████
 ```
 
 ## 試した最適化一覧
@@ -141,6 +149,9 @@ Quad pixel depth固定小数点化
 | Visible block X mask | 実測差なし | 不採用 |
 | Rasterizer fast floor/ceil | RD0 4->4, RD1 13->12, RD2 21->19 | 採用 |
 | Scanline edge trim無効化 | RD0 4->3, RD1 12->9, RD2 19->15; 回転 5-15->4-11 | 採用 |
+| Quad rasterizer | RD1 7->6, RD2 12->10; 回転 3-9->3-7 | 採用 |
+| Top-face X run merge | RD1 6->5, RD2 10->8; 回転 3-7->1-5。ただし±X移動で描画欠け | 要修正 |
+| Merged top-face near-plane fallback | RD0 2, RD1 5, RD2 8; 回転 3-8。描画欠け解消 | 採用 |
 
 ## 補助計測
 

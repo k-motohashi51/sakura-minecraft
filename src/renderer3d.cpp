@@ -15,6 +15,10 @@
 #define RENDERER_USE_QUAD_RASTERIZER 0
 #endif
 
+#ifndef RENDERER_MERGE_TOP_FACE_RUNS
+#define RENDERER_MERGE_TOP_FACE_RUNS 0
+#endif
+
 static const Vec3 cubeVertices[8] =
 {
     {-0.5f, -0.5f, -0.5f},
@@ -183,6 +187,49 @@ static Color8 shadeColor(
     return rgb332(r, g, b);
 }
 
+static Color8 getBlockFaceColor(
+    BlockType block,
+    uint8_t light)
+{
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+
+    switch (block) {
+
+    case BlockType::Grass:
+        r = 0x40;
+        g = 0xA0;
+        b = 0x40;
+        break;
+
+    case BlockType::Dirt:
+        r = 0x80;
+        g = 0x50;
+        b = 0x20;
+        break;
+
+    case BlockType::Stone:
+        r = 0x80;
+        g = 0x80;
+        b = 0x80;
+        break;
+
+    default:
+        r = 0xFF;
+        g = 0xFF;
+        b = 0xFF;
+        break;
+    }
+
+    return shadeColor(
+        r,
+        g,
+        b,
+        light
+    );
+}
+
 // 透視投影
 static bool project(
     const Vec3& p,
@@ -231,6 +278,59 @@ static Vec3 rotateX(
         p.y * c - p.z * s,
         p.y * s + p.z * c
     };
+}
+
+
+/*
+0     → Quad全体がnear planeの後ろ
+1～3 → near planeをまたいでいる
+4     → 普通にQuad描画可能
+*/
+static int projectWorldQuad(
+    const Vec3 worldVertices[4],
+    const Camera3D& camera,
+    float yawCos,
+    float yawSin,
+    float pitchCos,
+    float pitchSin,
+    ProjectedVertex projected[4])
+{
+    int projectedCount = 0;
+
+    for (int i = 0; i < 4; ++i) {
+
+        Vec3 p{
+            worldVertices[i].x -
+                camera.position.x,
+
+            worldVertices[i].y -
+                camera.position.y,
+
+            worldVertices[i].z -
+                camera.position.z
+        };
+
+        p = rotateY(
+            p,
+            yawCos,
+            yawSin
+        );
+
+        p = rotateX(
+            p,
+            pitchCos,
+            pitchSin
+        );
+
+        if (project(
+                p,
+                projected[i])) {
+
+            ++projectedCount;
+        }
+    }
+
+    return projectedCount;
 }
 
 RenderStats renderVoxelWorld(
@@ -394,6 +494,214 @@ RenderStats renderVoxelWorld(
                     chunkZ * WORLD_CHUNKS_X
                 ];
 
+#if RENDERER_MERGE_TOP_FACE_RUNS
+
+            for (int y = 0;
+                y < WORLD_Y;
+                ++y) {
+
+                // FACE_POS_Y と同じ向き判定
+                if (camera.position.y <=
+                    static_cast<float>(y) + 0.5f) {
+                    continue;
+                }
+
+                for (int localZ = 0;
+                    localZ < CHUNK_Z;
+                    ++localZ) {
+
+                    int localX = 0;
+
+                    while (localX < CHUNK_X) {
+
+                        const int index =
+                            localX +
+                            localZ * CHUNK_X +
+                            y * CHUNK_X * CHUNK_Z;
+
+                        if (
+                            (chunk.visibleFaces[index] &
+                            FACE_POS_Y) == 0
+                        ) {
+                            ++localX;
+                            continue;
+                        }
+
+                        const BlockType block =
+                            chunk.blocks[index];
+
+                        const int runStart =
+                            localX;
+
+                        ++localX;
+
+                        while (localX < CHUNK_X) {
+
+                            const int nextIndex =
+                                localX +
+                                localZ * CHUNK_X +
+                                y * CHUNK_X * CHUNK_Z;
+
+                            if (
+                                (chunk.visibleFaces[nextIndex] &
+                                FACE_POS_Y) == 0 ||
+                                chunk.blocks[nextIndex] != block
+                            ) {
+                                break;
+                            }
+
+                            ++localX;
+                        }
+
+                        const int runEnd =
+                            localX - 1;
+
+
+                        const float minX =
+                            static_cast<float>(
+                                baseX + runStart
+                            ) - 0.5f;
+
+                        const float maxX =
+                            static_cast<float>(
+                                baseX + runEnd
+                            ) + 0.5f;
+
+                        const float faceY =
+                            static_cast<float>(y) +
+                            0.5f;
+
+                        const float minZ =
+                            static_cast<float>(
+                                baseZ + localZ
+                            ) - 0.5f;
+
+                        const float maxZ =
+                            static_cast<float>(
+                                baseZ + localZ
+                            ) + 0.5f;
+
+
+                        Vec3 worldVertices[4] =
+                        {
+                            {minX, faceY, minZ},
+                            {minX, faceY, maxZ},
+                            {maxX, faceY, maxZ},
+                            {maxX, faceY, minZ}
+                        };
+
+
+                        const Color8 color =
+                            getBlockFaceColor(
+                                block,
+                                255
+                            );
+
+                        ProjectedVertex projected[4];
+
+                        const int projectedCount =
+                            projectWorldQuad(
+                                worldVertices,
+                                camera,
+                                yawCos,
+                                yawSin,
+                                pitchCos,
+                                pitchSin,
+                                projected
+                            );
+
+
+                        if (projectedCount == 4) {
+
+                            // 全頂点がnear planeより前。
+                            // 通常の高速なmerged Quad。
+                            drawQuadDepth(
+                                framebuffer,
+                                projected[0],
+                                projected[1],
+                                projected[2],
+                                projected[3],
+                                color,
+                                rasterStats
+                            );
+
+                        } else if (projectedCount != 0) {
+
+                            // merged Quadがnear planeをまたいでいる。
+                            // run全体を消さず、
+                            // 従来と同じ1ブロック単位へフォールバック。
+                            for (int fallbackX = runStart;
+                                fallbackX <= runEnd;
+                                ++fallbackX) {
+
+                                const float blockMinX =
+                                    static_cast<float>(
+                                        baseX + fallbackX
+                                    ) - 0.5f;
+
+                                const float blockMaxX =
+                                    static_cast<float>(
+                                        baseX + fallbackX
+                                    ) + 0.5f;
+
+
+                                Vec3 blockVertices[4] =
+                                {
+                                    {
+                                        blockMinX,
+                                        faceY,
+                                        minZ
+                                    },
+                                    {
+                                        blockMinX,
+                                        faceY,
+                                        maxZ
+                                    },
+                                    {
+                                        blockMaxX,
+                                        faceY,
+                                        maxZ
+                                    },
+                                    {
+                                        blockMaxX,
+                                        faceY,
+                                        minZ
+                                    }
+                                };
+
+
+                                ProjectedVertex blockProjected[4];
+
+                                if (projectWorldQuad(
+                                        blockVertices,
+                                        camera,
+                                        yawCos,
+                                        yawSin,
+                                        pitchCos,
+                                        pitchSin,
+                                        blockProjected) != 4) {
+
+                                    continue;
+                                }
+
+
+                                drawQuadDepth(
+                                    framebuffer,
+                                    blockProjected[0],
+                                    blockProjected[1],
+                                    blockProjected[2],
+                                    blockProjected[3],
+                                    color,
+                                    rasterStats
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+#endif
+
             int blockIndex = 0;
 
             for (int y = 0; y < WORLD_Y; ++y) {
@@ -483,6 +791,15 @@ RenderStats renderVoxelWorld(
                                 continue;
                             }
 
+#if RENDERER_MERGE_TOP_FACE_RUNS
+
+                            // 上面は先ほどrun単位で描画済み
+                            if (face.mask == FACE_POS_Y) {
+                                continue;
+                            }
+
+#endif
+
 #if RENDERER_ENABLE_STATS
                             ++stats.exposedFaces;
 #endif
@@ -533,42 +850,9 @@ RenderStats renderVoxelWorld(
                             ++stats.facesRendered;
 #endif
 
-                            uint8_t r;
-                            uint8_t g;
-                            uint8_t b;
-
-                            switch (block) {
-
-                            case BlockType::Grass:
-                                r = 0x40;
-                                g = 0xA0;
-                                b = 0x40;
-                                break;
-
-                            case BlockType::Dirt:
-                                r = 0x80;
-                                g = 0x50;
-                                b = 0x20;
-                                break;
-
-                            case BlockType::Stone:
-                                r = 0x80;
-                                g = 0x80;
-                                b = 0x80;
-                                break;
-
-                            default:
-                                r = 0xFF;
-                                g = 0xFF;
-                                b = 0xFF;
-                                break;
-                            }
-
-                            Color8 color =
-                                shadeColor(
-                                    r,
-                                    g,
-                                    b,
+                            const Color8 color =
+                                getBlockFaceColor(
+                                    block,
                                     face.light
                                 );
 

@@ -194,6 +194,26 @@
       "rotate_max": 7,
       "status": "不採用",
       "note": "pixel loopのdepth補間をQ20.12化したが実測差なし"
+    },
+    {
+      "stage": "Top-face X run merge",
+      "rd0": 2,
+      "rd1": 5,
+      "rd2": 8,
+      "rotate_min": 1,
+      "rotate_max": 5,
+      "status": "不採用",
+      "note": "FACE_POS_YをX方向runで結合。高速化したが、±X方向の前後移動時にmerged quadがnear planeをまたぐと帯状に描画欠けした"
+    },
+    {
+      "stage": "Top-face X run merge + near fallback",
+      "rd0": 2,
+      "rd1": 5,
+      "rd2": 8,
+      "rotate_min": 3,
+      "rotate_max": 8,
+      "status": "採用",
+      "note": "merged quadがnear planeをまたぐ場合だけ1ブロック単位quadへfallback。描画欠けを解消"
     }
   ],
   "micro_measurements": [
@@ -265,6 +285,9 @@
     {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"},
     {"name": "Visible block X mask", "result": "実測差なし", "decision": "不採用"},
     {"name": "Rasterizer fast floor/ceil", "result": "RD0 4->4, RD1 13->12, RD2 21->19", "decision": "採用"},
-    {"name": "Scanline edge trim無効化", "result": "RD0 4->3, RD1 12->9, RD2 19->15; 回転 5-15->4-11", "decision": "採用"}
+    {"name": "Scanline edge trim無効化", "result": "RD0 4->3, RD1 12->9, RD2 19->15; 回転 5-15->4-11", "decision": "採用"},
+    {"name": "Quad rasterizer", "result": "RD1 7->6, RD2 12->10; 回転 3-9->3-7", "decision": "採用"},
+    {"name": "Top-face X run merge", "result": "RD1 6->5, RD2 10->8; 回転 3-7->1-5。ただし±X移動で描画欠け", "decision": "要修正"},
+    {"name": "Merged top-face near-plane fallback", "result": "RD0 2, RD1 5, RD2 8; 回転 3-8。描画欠け解消", "decision": "採用"}
   ]
 }
