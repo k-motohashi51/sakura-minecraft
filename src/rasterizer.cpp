@@ -116,6 +116,108 @@ static bool passesTriangleEdges(
 
 #endif
 
+struct QuadEdgeWalker
+{
+    int endIndex;
+    int direction;
+
+    float endY;
+    float x;
+    float dxDy;
+};
+
+
+static int nextQuadIndex(
+    int index,
+    int direction)
+{
+    return
+        (index + direction + 4) & 3;
+}
+
+
+static bool setupQuadEdgeAtY(
+    const ProjectedVertex* const vertices[4],
+    int startIndex,
+    int bottomIndex,
+    int direction,
+    float py,
+    QuadEdgeWalker& edge)
+{
+    int fromIndex =
+        startIndex;
+
+    while (fromIndex != bottomIndex) {
+
+        const int toIndex =
+            nextQuadIndex(
+                fromIndex,
+                direction
+            );
+
+        const ProjectedVertex& from =
+            *vertices[fromIndex];
+
+        const ProjectedVertex& to =
+            *vertices[toIndex];
+
+        const float dy =
+            to.y - from.y;
+
+        // 水平辺、または現在のscanlineより
+        // 上で終了済みの辺は飛ばす
+        if (
+            dy > 0.0f &&
+            to.y > py
+        ) {
+            const float dxDy =
+                (to.x - from.x) /
+                dy;
+
+            edge.endIndex =
+                toIndex;
+
+            edge.direction =
+                direction;
+
+            edge.endY =
+                to.y;
+
+            edge.dxDy =
+                dxDy;
+
+            edge.x =
+                from.x +
+                (py - from.y) *
+                dxDy;
+
+            return true;
+        }
+
+        fromIndex =
+            toIndex;
+    }
+
+    return false;
+}
+
+
+static bool advanceQuadEdgeAtY(
+    const ProjectedVertex* const vertices[4],
+    int bottomIndex,
+    float py,
+    QuadEdgeWalker& edge)
+{
+    return setupQuadEdgeAtY(
+        vertices,
+        edge.endIndex,
+        bottomIndex,
+        edge.direction,
+        py,
+        edge
+    );
+}
+
 void drawTriangleDepth(
     Color8* framebuffer,
     const ProjectedVertex& v0,
@@ -733,5 +835,388 @@ void drawTriangleDepth(
 #endif
 
         rowDepth += stepDepthY;
+    }
+}
+
+void drawQuadDepth(
+    Color8* framebuffer,
+    const ProjectedVertex& v0,
+    const ProjectedVertex& v1,
+    const ProjectedVertex& v2,
+    const ProjectedVertex& v3,
+    Color8 color,
+    RasterStats& stats)
+{
+#if !RASTERIZER_ENABLE_STATS
+    (void)stats;
+#endif
+
+    constexpr float SCANLINE_EPSILON =
+        0.001f;
+
+    constexpr float DEPTH_SCALE =
+        6553.5f;
+
+
+    // rendererからは四角形の周回順で渡される
+    const ProjectedVertex* vertices[4] =
+    {
+        &v0,
+        &v1,
+        &v2,
+        &v3
+    };
+
+
+    // 最上点 / 最下点を探す
+    int topIndex = 0;
+    int bottomIndex = 0;
+
+    for (int i = 1; i < 4; ++i) {
+
+        if (
+            vertices[i]->y <
+            vertices[topIndex]->y
+        ) {
+            topIndex = i;
+        }
+
+        if (
+            vertices[i]->y >
+            vertices[bottomIndex]->y
+        ) {
+            bottomIndex = i;
+        }
+    }
+
+
+    const float topY =
+        vertices[topIndex]->y;
+
+    const float bottomY =
+        vertices[bottomIndex]->y;
+
+    if (bottomY <= topY) {
+        return;
+    }
+
+
+    // Quad全体のdepth平面を1回だけ求める。
+    //
+    // 同一block faceの4頂点は同一平面上なので、
+    // 1/z はscreen space上で1枚の平面になる。
+    const ProjectedVertex* depthA =
+        &v0;
+
+    const ProjectedVertex* depthB =
+        &v1;
+
+    const ProjectedVertex* depthC =
+        &v2;
+
+    float area =
+        edgeFunction(
+            depthA->x,
+            depthA->y,
+            depthB->x,
+            depthB->y,
+            depthC->x,
+            depthC->y
+        );
+
+    // 最初の3点が縮退した場合は
+    // もう一方の三角形を使う
+    if (area == 0.0f) {
+
+        depthB =
+            &v2;
+
+        depthC =
+            &v3;
+
+        area =
+            edgeFunction(
+                depthA->x,
+                depthA->y,
+                depthB->x,
+                depthB->y,
+                depthC->x,
+                depthC->y
+            );
+
+        if (area == 0.0f) {
+            return;
+        }
+    }
+
+
+    const float invDet =
+        -1.0f / area;
+
+    const float dx1 =
+        depthB->x -
+        depthA->x;
+
+    const float dy1 =
+        depthB->y -
+        depthA->y;
+
+    const float dx2 =
+        depthC->x -
+        depthA->x;
+
+    const float dy2 =
+        depthC->y -
+        depthA->y;
+
+
+    const float depth0 =
+        depthA->invZ *
+        DEPTH_SCALE;
+
+    const float depth1 =
+        depthB->invZ *
+        DEPTH_SCALE;
+
+    const float depth2 =
+        depthC->invZ *
+        DEPTH_SCALE;
+
+    const float depthDelta1 =
+        depth1 - depth0;
+
+    const float depthDelta2 =
+        depth2 - depth0;
+
+
+    const float stepDepthX =
+        (
+            depthDelta1 * dy2 -
+            depthDelta2 * dy1
+        ) * invDet;
+
+    const float stepDepthY =
+        (
+            dx1 * depthDelta2 -
+            dx2 * depthDelta1
+        ) * invDet;
+
+
+    // 実際に画面内に存在するscanlineだけ処理
+    const int firstY =
+        std::max(
+            0,
+            fastCeilToInt(
+                topY - 0.5f
+            )
+        );
+
+    const int endY =
+        std::min(
+            GAME_HEIGHT,
+            fastCeilToInt(
+                bottomY - 0.5f
+            )
+        );
+
+    if (firstY >= endY) {
+        return;
+    }
+
+
+    const float startPy =
+        static_cast<float>(
+            firstY
+        ) + 0.5f;
+
+
+    // top→bottomを、四角形の周回方向と
+    // 逆方向の2本のedge chainとして追う
+    QuadEdgeWalker edgeA{};
+    QuadEdgeWalker edgeB{};
+
+    if (!setupQuadEdgeAtY(
+            vertices,
+            topIndex,
+            bottomIndex,
+            +1,
+            startPy,
+            edgeA)) {
+
+        return;
+    }
+
+    if (!setupQuadEdgeAtY(
+            vertices,
+            topIndex,
+            bottomIndex,
+            -1,
+            startPy,
+            edgeB)) {
+
+        return;
+    }
+
+
+    // x = 0.5 のpixel centerを
+    // 各scanlineのdepth基準点にする
+    float rowDepth =
+        depth0 +
+        (0.5f - depthA->x) *
+            stepDepthX +
+        (startPy - depthA->y) *
+            stepDepthY;
+
+
+    for (int y = firstY;
+        y < endY;
+        ++y) {
+
+        const float py =
+            static_cast<float>(y) +
+            0.5f;
+
+
+        // chain上の頂点を越えたら
+        // 次の外周辺へ切り替える
+        if (py >= edgeA.endY) {
+
+            if (!advanceQuadEdgeAtY(
+                    vertices,
+                    bottomIndex,
+                    py,
+                    edgeA)) {
+
+                return;
+            }
+        }
+
+        if (py >= edgeB.endY) {
+
+            if (!advanceQuadEdgeAtY(
+                    vertices,
+                    bottomIndex,
+                    py,
+                    edgeB)) {
+
+                return;
+            }
+        }
+
+
+        const float leftX =
+            std::min(
+                edgeA.x,
+                edgeB.x
+            );
+
+        const float rightX =
+            std::max(
+                edgeA.x,
+                edgeB.x
+            );
+
+
+        int spanBeginX =
+            fastCeilToInt(
+                leftX -
+                0.5f -
+                SCANLINE_EPSILON
+            );
+
+        int spanEndX =
+            fastCeilToInt(
+                rightX -
+                0.5f +
+                SCANLINE_EPSILON
+            );
+
+
+        spanBeginX =
+            std::max(
+                spanBeginX,
+                0
+            );
+
+        spanEndX =
+            std::min(
+                spanEndX,
+                GAME_WIDTH
+            );
+
+
+        if (spanBeginX < spanEndX) {
+
+            float depth =
+                rowDepth +
+                stepDepthX *
+                static_cast<float>(
+                    spanBeginX
+                );
+
+
+            const int startIndex =
+                y * GAME_WIDTH +
+                spanBeginX;
+
+            uint16_t* depthPtr =
+                depthBuffer +
+                startIndex;
+
+            Color8* framebufferPtr =
+                framebuffer +
+                startIndex;
+
+
+            for (int x = spanBeginX;
+                x < spanEndX;
+                ++x,
+                ++depthPtr,
+                ++framebufferPtr) {
+
+#if RASTERIZER_ENABLE_STATS
+                ++stats.pixelsTested;
+                ++stats.pixelsInside;
+#endif
+
+                const uint16_t newDepth =
+                    static_cast<uint16_t>(
+                        depth
+                    );
+
+                depth +=
+                    stepDepthX;
+
+
+                if (
+                    newDepth <=
+                    *depthPtr
+                ) {
+                    continue;
+                }
+
+
+#if RASTERIZER_ENABLE_STATS
+                ++stats.pixelsDepthPassed;
+#endif
+
+                *depthPtr =
+                    newDepth;
+
+                *framebufferPtr =
+                    color;
+            }
+        }
+
+
+        // 次のscanline
+        edgeA.x +=
+            edgeA.dxDy;
+
+        edgeB.x +=
+            edgeB.dxDy;
+
+        rowDepth +=
+            stepDepthY;
     }
 }

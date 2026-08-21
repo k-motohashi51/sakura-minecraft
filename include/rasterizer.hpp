@@ -26,3 +26,13 @@ void drawTriangleDepth(
     Color8 color,
     RasterStats& stats
 );
+
+void drawQuadDepth(
+    Color8* framebuffer,
+    const ProjectedVertex& v0,
+    const ProjectedVertex& v1,
+    const ProjectedVertex& v2,
+    const ProjectedVertex& v3,
+    Color8 color,
+    RasterStats& stats
+);

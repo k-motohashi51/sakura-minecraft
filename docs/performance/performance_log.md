@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 2 / RD1 7 / RD2 12 ms**
-- 最新採用 RD1 回転時: **3-9 ms**
+- 最新採用 Renderer: **RD0 2 / RD1 6 / RD2 10 ms**
+- 最新採用 RD1 回転時: **3-7 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
-- Renderer RD1: **21 -> 7 ms**（66.7%削減）
-- Renderer RD2: **41 -> 12 ms**（70.7%削減）
-- RD1回転時: **12-27 -> 3-9 ms**
-- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **65 ms (15.4 fps)** / RD2 **70 ms (14.3 fps)**
+- Renderer RD1: **21 -> 6 ms**（71.4%削減）
+- Renderer RD2: **41 -> 10 ms**（75.6%削減）
+- RD1回転時: **12-27 -> 3-7 ms**
+- 現在の概算 R+L: RD0 **60 ms (16.7 fps)** / RD1 **64 ms (15.6 fps)** / RD2 **68 ms (14.7 fps)**
 
 ## LCD転送
 
@@ -56,6 +56,7 @@
 | Depth平面直接補間 | 3 | 8 | 14 | 4-11 ms | 採用 | barycentric edge weight経由をやめ、depth勾配を直接計算 |
 | Scanline Y範囲・edge切替最適化 | 3 | 8 | 13 | 3-9 ms | 採用 | 有効scanlineだけ走査し、upper/lower short edgeの毎行分岐を削減 |
 | Rasterizer bounding box省略 | 2 | 7 | 12 | 3-9 ms | 採用 | trim無効時はtriangle bounding boxを作らず、scanlineを直接画面範囲へclamp |
+| Quad rasterizer | 2 | 6 | 10 | 3-7 ms | 採用 | 1 block faceを2 triangleではなく1 quadとしてscanline rasterize |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -108,6 +109,9 @@ Scanline Y範囲・edge切替最適化
 Rasterizer bounding box省略
   RD1  7 ms  ████
   RD2 12 ms  ███████
+Quad rasterizer
+  RD1  6 ms  ████
+  RD2 10 ms  ██████
 ```
 
 ## 試した最適化一覧

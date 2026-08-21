@@ -11,6 +11,10 @@
 #define RENDERER_ENABLE_STATS 1
 #endif
 
+#ifndef RENDERER_USE_QUAD_RASTERIZER
+#define RENDERER_USE_QUAD_RASTERIZER 0
+#endif
+
 static const Vec3 cubeVertices[8] =
 {
     {-0.5f, -0.5f, -0.5f},
@@ -568,7 +572,25 @@ RenderStats renderVoxelWorld(
                                     face.light
                                 );
 
-                            // 四角形を2枚の三角形として塗る
+#if RENDERER_USE_QUAD_RASTERIZER
+
+                            drawQuadDepth(
+                                framebuffer,
+                                projected[0],
+                                projected[1],
+                                projected[2],
+                                projected[3],
+                                color,
+                                rasterStats
+                            );
+
+#if RENDERER_ENABLE_STATS
+                            // 従来とのstats互換性維持
+                            stats.trianglesRendered += 2;
+#endif
+
+#else
+
                             drawTriangleDepth(
                                 framebuffer,
                                 projected[0],
@@ -593,6 +615,8 @@ RenderStats renderVoxelWorld(
 
 #if RENDERER_ENABLE_STATS
                             ++stats.trianglesRendered;
+#endif
+
 #endif
                         }
                     }
