@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 3 / RD1 9 / RD2 15 ms**
+- 最新採用 Renderer: **RD0 3 / RD1 8 / RD2 14 ms**
 - 最新採用 RD1 回転時: **4-11 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
-- Renderer RD1: **21 -> 9 ms**（57.1%削減）
-- Renderer RD2: **41 -> 15 ms**（63.4%削減）
+- Renderer RD1: **21 -> 8 ms**（61.9%削減）
+- Renderer RD2: **41 -> 14 ms**（65.9%削減）
 - RD1回転時: **12-27 -> 4-11 ms**
-- 現在の概算 R+L: RD0 **61 ms (16.4 fps)** / RD1 **67 ms (14.9 fps)** / RD2 **73 ms (13.7 fps)**
+- 現在の概算 R+L: RD0 **61 ms (16.4 fps)** / RD1 **66 ms (15.2 fps)** / RD2 **72 ms (13.9 fps)**
 
 ## LCD転送
 
@@ -53,6 +53,7 @@
 | Visible block X mask | 4 | 13 | 21 | 6-17 ms | 不採用 | visibleFaces != 0 のxをrow mask化したが実測差なし。RAM増加もあるため戻す |
 | Rasterizer fast floor/ceil | 4 | 12 | 19 | 5-15 ms | 採用 | std::floor/std::ceilを整数変換ベースへ置換 |
 | Scanline edge trim無効化 | 3 | 9 | 15 | 4-11 ms | 採用 | scanline範囲決定後のpassesTriangleEdgesによる左右端再検査をSakuraで省略 |
+| Depth平面直接補間 | 3 | 8 | 14 | 4-11 ms | 採用 | barycentric edge weight経由をやめ、depth勾配を直接計算 |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -96,6 +97,9 @@ Rasterizer fast floor/ceil
 Scanline edge trim無効化
   RD1  9 ms  █████
   RD2 15 ms  █████████
+Depth平面直接補間
+  RD1  8 ms  █████
+  RD2 14 ms  ████████
 ```
 
 ## 試した最適化一覧

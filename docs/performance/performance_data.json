@@ -144,6 +144,16 @@
       "rotate_max": 11,
       "status": "採用",
       "note": "scanline範囲決定後のpassesTriangleEdgesによる左右端再検査をSakuraで省略"
+    },
+    {
+      "stage": "Depth平面直接補間",
+      "rd0": 3,
+      "rd1": 8,
+      "rd2": 14,
+      "rotate_min": 4,
+      "rotate_max": 11,
+      "status": "採用",
+      "note": "barycentric edge weight経由をやめ、depth勾配を直接計算"
     }
   ],
   "micro_measurements": [

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 #include "rasterizer.hpp"
 #include "config.hpp"
@@ -275,39 +276,76 @@ void drawTriangleDepth(
 
 #endif
 
-    float invArea = 1.0f / area;
+#if RASTERIZER_TRIM_SPAN_EDGES
 
-    float stepX0 = v2.y - v1.y;
-    float stepX1 = v0.y - v2.y;
-    float stepX2 = v1.y - v0.y;
+    const float stepX0 =
+        v2.y - v1.y;
 
-    float stepY0 = v1.x - v2.x;
-    float stepY1 = v2.x - v0.x;
-    float stepY2 = v0.x - v1.x;
+    const float stepX1 =
+        v0.y - v2.y;
+
+    const float stepX2 =
+        v1.y - v0.y;
+
+    const float stepY0 =
+        v1.x - v2.x;
+
+    const float stepY1 =
+        v2.x - v0.x;
+
+    const float stepY2 =
+        v0.x - v1.x;
+
+#endif
+
+    const float invArea =
+        1.0f / area;
+
+    // edgeFunction() のareaは通常のdetと符号が逆
+    const float invDet =
+        -invArea;
 
     constexpr float DEPTH_SCALE =
         6553.5f;
 
-    // 16bit depth値へのスケールを
-    // 三角形ごとに先に掛けておく
-    float depthFactor0 =
-        v0.invZ * invArea * DEPTH_SCALE;
+    const float dx1 =
+        v1.x - v0.x;
 
-    float depthFactor1 =
-        v1.invZ * invArea * DEPTH_SCALE;
+    const float dy1 =
+        v1.y - v0.y;
 
-    float depthFactor2 =
-        v2.invZ * invArea * DEPTH_SCALE;
+    const float dx2 =
+        v2.x - v0.x;
 
-    float stepDepthX =
-        stepX0 * depthFactor0 +
-        stepX1 * depthFactor1 +
-        stepX2 * depthFactor2;
+    const float dy2 =
+        v2.y - v0.y;
 
-    float stepDepthY =
-        stepY0 * depthFactor0 +
-        stepY1 * depthFactor1 +
-        stepY2 * depthFactor2;
+    const float depth0 =
+        v0.invZ * DEPTH_SCALE;
+
+    const float depth1 =
+        v1.invZ * DEPTH_SCALE;
+
+    const float depth2 =
+        v2.invZ * DEPTH_SCALE;
+
+    const float depthDelta1 =
+        depth1 - depth0;
+
+    const float depthDelta2 =
+        depth2 - depth0;
+
+    const float stepDepthX =
+        (
+            depthDelta1 * dy2 -
+            depthDelta2 * dy1
+        ) * invDet;
+
+    const float stepDepthY =
+        (
+            dx1 * depthDelta2 -
+            dx2 * depthDelta1
+        ) * invDet;
 
     float startPx = static_cast<float>(minX) + 0.5f;
     float startPy = static_cast<float>(minY) + 0.5f;
@@ -328,14 +366,35 @@ void drawTriangleDepth(
         lowerXAtRow = middle.x + (startPy - middle.y) * lowerDxDy;
     }
 
-    float rowW0 = edgeFunction(v1.x, v1.y, v2.x, v2.y, startPx, startPy);
-    float rowW1 = edgeFunction(v2.x, v2.y, v0.x, v0.y, startPx, startPy);
-    float rowW2 = edgeFunction(v0.x, v0.y, v1.x, v1.y, startPx, startPy);
+#if RASTERIZER_TRIM_SPAN_EDGES
+
+    float rowW0 =
+        edgeFunction(
+            v1.x, v1.y,
+            v2.x, v2.y,
+            startPx, startPy
+        );
+
+    float rowW1 =
+        edgeFunction(
+            v2.x, v2.y,
+            v0.x, v0.y,
+            startPx, startPy
+        );
+
+    float rowW2 =
+        edgeFunction(
+            v0.x, v0.y,
+            v1.x, v1.y,
+            startPx, startPy
+        );
+
+#endif
 
     float rowDepth =
-        rowW0 * depthFactor0 +
-        rowW1 * depthFactor1 +
-        rowW2 * depthFactor2;
+        depth0 +
+        (startPx - v0.x) * stepDepthX +
+        (startPy - v0.y) * stepDepthY;
 
     for (int y = minY; y <= maxY; ++y) {
 
@@ -550,10 +609,14 @@ void drawTriangleDepth(
             lowerXAtRow += lowerDxDy;
         }
 
+#if RASTERIZER_TRIM_SPAN_EDGES
+
         // 次のY行の先頭pixel
         rowW0 += stepY0;
         rowW1 += stepY1;
         rowW2 += stepY2;
+
+#endif
 
         rowDepth += stepDepthY;
     }
