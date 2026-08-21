@@ -942,7 +942,7 @@ RenderStats renderVoxelWorld(
                         int x = baseX + localX;
                         int z = baseZ + localZ;
 
-#if RENDERER_ENABLE_STATS  
+#if RENDERER_ENABLE_STATS
                         ++stats.blocksTested;
 #endif
 
@@ -955,7 +955,7 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
-#if RENDERER_ENABLE_STATS  
+#if RENDERER_ENABLE_STATS
                         ++stats.solidBlocks;
 #endif
 
@@ -1133,7 +1133,7 @@ RenderStats renderVoxelWorld(
                                 projected[3],
                                 color,
                                 rasterStats
-                            );                   
+                            );
 
 #if RENDERER_ENABLE_STATS
                             // 従来とのstats互換性維持
