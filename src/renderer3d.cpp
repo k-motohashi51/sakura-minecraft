@@ -127,10 +127,19 @@ static Color8 shadeColor(
     return rgb332(r, g, b);
 }
 
-static Color8 getBlockFaceColor(BlockType block, uint8_t light)
+static Color8 getBlockFaceColor(
+    BlockType block,
+    uint8_t light)
 {
-    const BlockBaseRgb color = getBlockBaseRgb(block);
-    return shadeColor(color.r, color.g, color.b, light);
+    const BlockBaseRgb color =
+        getBlockBaseRgb(block);
+
+    return shadeColor(
+        color.r,
+        color.g,
+        color.b,
+        light
+    );
 }
 
 // 透視投影
