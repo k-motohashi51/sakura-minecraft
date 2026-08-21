@@ -61,52 +61,27 @@ static constexpr CubeFace cubeFaces[6] =
     {{3, 7, 6, 2}, FACE_POS_Y, 255}
 };
 
-static bool isSpherePotentiallyVisible(
-    const Vec3& p,
-    float radius)
+static bool isSpherePotentiallyVisible(const Vec3& p, float radius)
 {
-    if (
-        p.z + radius <=
-        NEAR_Z
-    ) {
+    if (p.z + radius <= NEAR_Z) {
         return false;
     }
 
-    const float horizontalRadius =
-        radius *
-        FRUSTUM_HORIZONTAL_PLANE_NORM;
+    const float horizontalRadius = radius * FRUSTUM_HORIZONTAL_PLANE_NORM;
 
-    if (
-        p.x - p.z >
-        horizontalRadius
-    ) {
+    if (p.x - p.z > horizontalRadius) {
+        return false;
+    }
+    if (-p.x - p.z > horizontalRadius) {
         return false;
     }
 
-    if (
-        -p.x - p.z >
-        horizontalRadius
-    ) {
+    const float verticalRadius = radius * FRUSTUM_VERTICAL_PLANE_NORM;
+
+    if (p.y - FRUSTUM_VERTICAL_SLOPE * p.z > verticalRadius) {
         return false;
     }
-
-    const float verticalRadius =
-        radius *
-        FRUSTUM_VERTICAL_PLANE_NORM;
-
-    if (
-        p.y -
-        FRUSTUM_VERTICAL_SLOPE * p.z >
-        verticalRadius
-    ) {
-        return false;
-    }
-
-    if (
-        -p.y -
-        FRUSTUM_VERTICAL_SLOPE * p.z >
-        verticalRadius
-    ) {
+    if (-p.y - FRUSTUM_VERTICAL_SLOPE * p.z > verticalRadius) {
         return false;
     }
 
@@ -120,37 +95,21 @@ static bool isFaceFacingCamera(
     int blockZ,
     const Vec3& camera)
 {
-    const float x =
-        static_cast<float>(blockX);
-
-    const float y =
-        static_cast<float>(blockY);
-
-    const float z =
-        static_cast<float>(blockZ);
+    const float x = static_cast<float>(blockX);
+    const float y = static_cast<float>(blockY);
+    const float z = static_cast<float>(blockZ);
 
     switch (faceMask) {
 
-    case FACE_NEG_X:
-        return camera.x < x - 0.5f;
+    case FACE_NEG_X: return camera.x < x - 0.5f;
+    case FACE_POS_X: return camera.x > x + 0.5f;
+    case FACE_NEG_Y: return camera.y < y - 0.5f;
+    case FACE_POS_Y: return camera.y > y + 0.5f;
+    case FACE_NEG_Z: return camera.z < z - 0.5f;
+    case FACE_POS_Z: return camera.z > z + 0.5f;
 
-    case FACE_POS_X:
-        return camera.x > x + 0.5f;
+    default: return false;
 
-    case FACE_NEG_Y:
-        return camera.y < y - 0.5f;
-
-    case FACE_POS_Y:
-        return camera.y > y + 0.5f;
-
-    case FACE_NEG_Z:
-        return camera.z < z - 0.5f;
-
-    case FACE_POS_Z:
-        return camera.z > z + 0.5f;
-
-    default:
-        return false;
     }
 }
 
@@ -160,26 +119,9 @@ static Color8 shadeColor(
     uint8_t b,
     uint8_t light)
 {
-    r = static_cast<uint8_t>(
-        (
-            static_cast<uint16_t>(r) *
-            light
-        ) / 255
-    );
-
-    g = static_cast<uint8_t>(
-        (
-            static_cast<uint16_t>(g) *
-            light
-        ) / 255
-    );
-
-    b = static_cast<uint8_t>(
-        (
-            static_cast<uint16_t>(b) *
-            light
-        ) / 255
-    );
+    r = static_cast<uint8_t>((static_cast<uint16_t>(r) * light) / 255);
+    g = static_cast<uint8_t>((static_cast<uint16_t>(g) * light) / 255);
+    b = static_cast<uint8_t>((static_cast<uint16_t>(b) * light) / 255);
 
     return rgb332(r, g, b);
 }
@@ -194,43 +136,19 @@ static Color8 getBlockFaceColor(
 
     switch (block) {
 
-    case BlockType::Grass:
-        r = 0x40;
-        g = 0xA0;
-        b = 0x40;
-        break;
+    case BlockType::Grass:  r = 0x40; g = 0xA0; b = 0x40; break;
+    case BlockType::Dirt:   r = 0x80; g = 0x50; b = 0x20; break;
+    case BlockType::Stone:  r = 0x80; g = 0x80; b = 0x80; break;
 
-    case BlockType::Dirt:
-        r = 0x80;
-        g = 0x50;
-        b = 0x20;
-        break;
+    default: r = 0xFF; g = 0xFF; b = 0xFF; break;
 
-    case BlockType::Stone:
-        r = 0x80;
-        g = 0x80;
-        b = 0x80;
-        break;
-
-    default:
-        r = 0xFF;
-        g = 0xFF;
-        b = 0xFF;
-        break;
     }
 
-    return shadeColor(
-        r,
-        g,
-        b,
-        light
-    );
+    return shadeColor(r, g, b, light);
 }
 
 // 透視投影
-static bool project(
-    const Vec3& p,
-    ProjectedVertex& screen)
+static bool project(const Vec3& p, ProjectedVertex& screen)
 {
     if (p.z <= NEAR_Z) {
         return false;
@@ -238,22 +156,14 @@ static bool project(
 
     screen.invZ = 1.0f / p.z;
 
-    screen.x =
-        GAME_WIDTH * 0.5f +
-        p.x * screen.invZ * FOCAL_LENGTH;
-
-    screen.y =
-        GAME_HEIGHT * 0.5f -
-        p.y * screen.invZ * FOCAL_LENGTH;
+    screen.x = GAME_WIDTH * 0.5f + p.x * screen.invZ * FOCAL_LENGTH;
+    screen.y = GAME_HEIGHT * 0.5f - p.y * screen.invZ * FOCAL_LENGTH;
 
     return true;
 }
 
 // 回転関数
-static Vec3 rotateY(
-    Vec3 p,
-    float c,
-    float s)
+static Vec3 rotateY(Vec3 p, float c, float s)
 {
     return {
         p.x * c + p.z * s,
@@ -262,10 +172,7 @@ static Vec3 rotateY(
     };
 }
 
-static Vec3 rotateX(
-    Vec3 p,
-    float c,
-    float s)
+static Vec3 rotateX(Vec3 p, float c, float s)
 {
     return {
         p.x,
@@ -292,34 +199,16 @@ static int projectWorldQuad(
     int projectedCount = 0;
 
     for (int i = 0; i < 4; ++i) {
-
         Vec3 p{
-            worldVertices[i].x -
-                camera.position.x,
-
-            worldVertices[i].y -
-                camera.position.y,
-
-            worldVertices[i].z -
-                camera.position.z
+            worldVertices[i].x - camera.position.x,
+            worldVertices[i].y - camera.position.y,
+            worldVertices[i].z - camera.position.z
         };
 
-        p = rotateY(
-            p,
-            yawCos,
-            yawSin
-        );
+        p = rotateY(p, yawCos, yawSin);
+        p = rotateX(p, pitchCos, pitchSin);
 
-        p = rotateX(
-            p,
-            pitchCos,
-            pitchSin
-        );
-
-        if (project(
-                p,
-                projected[i])) {
-
+        if (project(p, projected[i])) {
             ++projectedCount;
         }
     }
@@ -328,7 +217,6 @@ static int projectWorldQuad(
 }
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
-
 static inline int projectAndDrawTopFaceQuad(
     float minX,
     float maxX,
@@ -388,15 +276,8 @@ static inline int topFaceIndex(
     int fixedPosition,
     int y)
 {
-    const int localX =
-        AlongX
-            ? runPosition
-            : fixedPosition;
-
-    const int localZ =
-        AlongX
-            ? fixedPosition
-            : runPosition;
+    const int localX = AlongX ? runPosition : fixedPosition;
+    const int localZ = AlongX ? fixedPosition : runPosition;
 
     return
         localX +
@@ -412,26 +293,16 @@ static inline int findTopFaceRunEnd(
     int y,
     BlockType block)
 {
-    const int runLimit =
-        AlongX
-            ? CHUNK_X
-            : CHUNK_Z;
+    const int runLimit = AlongX ? CHUNK_X : CHUNK_Z;
 
-    int runPosition =
-        runStart + 1;
+    int runPosition = runStart + 1;
 
     while (runPosition < runLimit) {
 
-        const int index =
-            topFaceIndex<AlongX>(
-                runPosition,
-                fixedPosition,
-                y
-            );
+        const int index = topFaceIndex<AlongX>(runPosition, fixedPosition, y);
 
         if (
-            (chunk.visibleFaces[index] &
-             FACE_POS_Y) == 0 ||
+            (chunk.visibleFaces[index] & FACE_POS_Y) == 0 ||
             chunk.blocks[index] != block
         ) {
             break;
@@ -460,55 +331,21 @@ static inline void renderTopFaceRun(
     Color8* framebuffer,
     RasterStats& rasterStats)
 {
-    const int minLocalX =
-        AlongX
-            ? runStart
-            : fixedPosition;
+    const int minLocalX = AlongX ? runStart : fixedPosition;
+    const int maxLocalX = AlongX ? runEnd : fixedPosition;
 
-    const int maxLocalX =
-        AlongX
-            ? runEnd
-            : fixedPosition;
+    const int minLocalZ = AlongX ? fixedPosition : runStart;
+    const int maxLocalZ = AlongX ? fixedPosition : runEnd;
 
-    const int minLocalZ =
-        AlongX
-            ? fixedPosition
-            : runStart;
+    const float minX = static_cast<float>(baseX + minLocalX) - 0.5f;
+    const float maxX = static_cast<float>(baseX + maxLocalX) + 0.5f;
 
-    const int maxLocalZ =
-        AlongX
-            ? fixedPosition
-            : runEnd;
+    const float faceY = static_cast<float>(y) + 0.5f;
 
-    const float minX =
-        static_cast<float>(
-            baseX + minLocalX
-        ) - 0.5f;
+    const float minZ = static_cast<float>(baseZ + minLocalZ) - 0.5f;
+    const float maxZ = static_cast<float>(baseZ + maxLocalZ) + 0.5f;
 
-    const float maxX =
-        static_cast<float>(
-            baseX + maxLocalX
-        ) + 0.5f;
-
-    const float faceY =
-        static_cast<float>(y) +
-        0.5f;
-
-    const float minZ =
-        static_cast<float>(
-            baseZ + minLocalZ
-        ) - 0.5f;
-
-    const float maxZ =
-        static_cast<float>(
-            baseZ + maxLocalZ
-        ) + 0.5f;
-
-    const Color8 color =
-        getBlockFaceColor(
-            block,
-            255
-        );
+    const Color8 color = getBlockFaceColor(block, 255);
 
     const int projectedCount =
         projectAndDrawTopFaceQuad(
@@ -527,46 +364,22 @@ static inline void renderTopFaceRun(
             rasterStats
         );
 
-    if (projectedCount <= 0 ||
-        projectedCount >= 4) {
+    if (projectedCount <= 0 || projectedCount >= 4) {
         return;
     }
 
     // near planeをまたぐ場合だけ
     // 1ブロック単位へfallback
-    for (int runPosition = runStart;
-        runPosition <= runEnd;
-        ++runPosition) {
+    for (int runPosition = runStart; runPosition <= runEnd; ++runPosition) {
 
-        const int localX =
-            AlongX
-                ? runPosition
-                : fixedPosition;
+        const int localX = AlongX ? runPosition : fixedPosition;
+        const int localZ = AlongX ? fixedPosition : runPosition;
 
-        const int localZ =
-            AlongX
-                ? fixedPosition
-                : runPosition;
+        const float blockMinX = static_cast<float>(baseX + localX) - 0.5f;
+        const float blockMaxX = static_cast<float>(baseX + localX) + 0.5f;
 
-        const float blockMinX =
-            static_cast<float>(
-                baseX + localX
-            ) - 0.5f;
-
-        const float blockMaxX =
-            static_cast<float>(
-                baseX + localX
-            ) + 0.5f;
-
-        const float blockMinZ =
-            static_cast<float>(
-                baseZ + localZ
-            ) - 0.5f;
-
-        const float blockMaxZ =
-            static_cast<float>(
-                baseZ + localZ
-            ) + 0.5f;
+        const float blockMinZ = static_cast<float>(baseZ + localZ) - 0.5f;
+        const float blockMaxZ = static_cast<float>(baseZ + localZ) + 0.5f;
 
         projectAndDrawTopFaceQuad(
             blockMinX,
@@ -600,44 +413,26 @@ static inline void renderTopFaceRunsForLayer(
     Color8* framebuffer,
     RasterStats& rasterStats)
 {
-    const int fixedLimit =
-        AlongX
-            ? CHUNK_Z
-            : CHUNK_X;
+    const int fixedLimit = AlongX ? CHUNK_Z : CHUNK_X;
+    const int runLimit = AlongX ? CHUNK_X : CHUNK_Z;
 
-    const int runLimit =
-        AlongX
-            ? CHUNK_X
-            : CHUNK_Z;
-
-    for (int fixedPosition = 0;
-        fixedPosition < fixedLimit;
-        ++fixedPosition) {
+    for (int fixedPosition = 0; fixedPosition < fixedLimit; ++fixedPosition) {
 
         int runPosition = 0;
 
         while (runPosition < runLimit) {
 
             const int index =
-                topFaceIndex<AlongX>(
-                    runPosition,
-                    fixedPosition,
-                    y
-                );
+                topFaceIndex<AlongX>(runPosition, fixedPosition, y);
 
-            if (
-                (chunk.visibleFaces[index] &
-                 FACE_POS_Y) == 0
-            ) {
+            if ((chunk.visibleFaces[index] & FACE_POS_Y) == 0) {
                 ++runPosition;
                 continue;
             }
 
-            const BlockType block =
-                chunk.blocks[index];
+            const BlockType block = chunk.blocks[index];
 
-            const int runStart =
-                runPosition;
+            const int runStart = runPosition;
 
             const int runEnd =
                 findTopFaceRunEnd<AlongX>(
@@ -648,8 +443,7 @@ static inline void renderTopFaceRunsForLayer(
                     block
                 );
 
-            runPosition =
-                runEnd + 1;
+            runPosition = runEnd + 1;
 
             renderTopFaceRun<AlongX>(
                 baseX,
@@ -684,18 +478,14 @@ static void renderMergedTopFaces(
     Color8* framebuffer,
     RasterStats& rasterStats)
 {
-    for (int y = 0;
-        y < WORLD_Y;
-        ++y) {
+    for (int y = 0; y < WORLD_Y; ++y) {
 
         // FACE_POS_Y と同じ向き判定
-        if (camera.position.y <=
-            static_cast<float>(y) + 0.5f) {
+        if (camera.position.y <= static_cast<float>(y) + 0.5f) {
             continue;
         }
 
         if (mergeTopAlongX) {
-
             renderTopFaceRunsForLayer<true>(
                 chunk,
                 baseX,
@@ -709,9 +499,7 @@ static void renderMergedTopFaces(
                 framebuffer,
                 rasterStats
             );
-
         } else {
-        
             renderTopFaceRunsForLayer<false>(
                 chunk,
                 baseX,
@@ -725,11 +513,9 @@ static void renderMergedTopFaces(
                 framebuffer,
                 rasterStats
             );
-
         }
     }
 }
-
 #endif
 
 RenderStats renderVoxelWorld(
@@ -750,12 +536,10 @@ RenderStats renderVoxelWorld(
     const float yawSin = std::sin(yawAngle);
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
-
     // ±Z方向を向いているときはX方向に結合。
     // ±X方向を向いているときはZ方向に結合。
     // 長いQuadが視線の奥行方向へ伸びにくくする。
     const bool mergeTopAlongX = std::abs(yawCos) >= std::abs(yawSin);
-
 #endif
 
     const float pitchCos = std::cos(pitchAngle);
@@ -766,20 +550,8 @@ RenderStats renderVoxelWorld(
     Vec3 rotatedCubeVertices[8];
 
     for (int i = 0; i < 8; ++i) {
-
-        const Vec3 p =
-            rotateY(
-                cubeVertices[i],
-                yawCos,
-                yawSin
-            );
-
-        rotatedCubeVertices[i] =
-            rotateX(
-                p,
-                pitchCos,
-                pitchSin
-            );
+        const Vec3 p = rotateY(cubeVertices[i], yawCos, yawSin);
+        rotatedCubeVertices[i] = rotateX(p, pitchCos, pitchSin);
     }
 
     clearDepthBuffer();
@@ -787,18 +559,11 @@ RenderStats renderVoxelWorld(
     // カメラがいるチャンク
     const int cameraChunkX =
         static_cast<int>(
-            std::floor(
-                camera.position.x /
-                static_cast<float>(CHUNK_X)
-            )
+            std::floor(camera.position.x / static_cast<float>(CHUNK_X))
         );
-
     const int cameraChunkZ =
         static_cast<int>(
-            std::floor(
-                camera.position.z /
-                static_cast<float>(CHUNK_Z)
-            )
+            std::floor(camera.position.z / static_cast<float>(CHUNK_Z))
         );
 
     // 描画するチャンク範囲
@@ -806,64 +571,39 @@ RenderStats renderVoxelWorld(
         std::max(
             0,
             cameraChunkX - settings.renderDistanceChunks
-    );
-
+        );
     const int maxChunkX =
         std::min(
             WORLD_CHUNKS_X - 1,
             cameraChunkX + settings.renderDistanceChunks
         );
-
     const int minChunkZ =
         std::max(
             0,
             cameraChunkZ - settings.renderDistanceChunks
         );
-
     const int maxChunkZ =
         std::min(
             WORLD_CHUNKS_Z - 1,
             cameraChunkZ + settings.renderDistanceChunks
         );
 
-    for (int chunkZ = minChunkZ;
-        chunkZ <= maxChunkZ;
-        ++chunkZ) {
+    for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; ++chunkZ) {
 
-        for (int chunkX = minChunkX;
-            chunkX <= maxChunkX;
-            ++chunkX) {
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; ++chunkX) {
 
             const int baseX = chunkX * CHUNK_X;
             const int baseZ = chunkZ * CHUNK_Z;
 
             // 8x8x8チャンクの中心
             Vec3 chunkViewPosition{
-                static_cast<float>(baseX) +
-                    3.5f -
-                    camera.position.x,
-
-                3.5f -
-                    camera.position.y,
-
-                static_cast<float>(baseZ) +
-                    3.5f -
-                    camera.position.z
+                static_cast<float>(baseX) + 3.5f - camera.position.x,
+                3.5f - camera.position.y,
+                static_cast<float>(baseZ) + 3.5f - camera.position.z
             };
 
-            chunkViewPosition =
-                rotateY(
-                    chunkViewPosition,
-                    yawCos,
-                    yawSin
-                );
-
-            chunkViewPosition =
-                rotateX(
-                    chunkViewPosition,
-                    pitchCos,
-                    pitchSin
-                );
+            chunkViewPosition = rotateY(chunkViewPosition, yawCos, yawSin);
+            chunkViewPosition = rotateX(chunkViewPosition, pitchCos, pitchSin);
 
             if (!isSpherePotentiallyVisible(
                     chunkViewPosition,
@@ -877,13 +617,9 @@ RenderStats renderVoxelWorld(
 #endif
 
             const Chunk& chunk =
-                world.chunks[
-                    chunkX +
-                    chunkZ * WORLD_CHUNKS_X
-                ];
+                world.chunks[chunkX + chunkZ * WORLD_CHUNKS_X];
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
-
             renderMergedTopFaces(
                 chunk,
                 baseX,
@@ -897,19 +633,18 @@ RenderStats renderVoxelWorld(
                 framebuffer,
                 rasterStats
             );
-
 #endif
 
             int blockIndex = 0;
 
             for (int y = 0; y < WORLD_Y; ++y) {
-                for (int localZ = 0;
-                    localZ < CHUNK_Z;
-                    ++localZ) {
+
+                for (int localZ = 0; localZ < CHUNK_Z; ++localZ) {
 
                     for (int localX = 0;
                         localX < CHUNK_X;
-                        ++localX, ++blockIndex) {
+                        ++localX,
+                        ++blockIndex) {
 
                         const int x = baseX + localX;
                         const int z = baseZ + localZ;
@@ -918,10 +653,7 @@ RenderStats renderVoxelWorld(
                         ++stats.blocksTested;
 #endif
 
-                        const BlockType block =
-                            chunk.blocks[
-                                blockIndex
-                            ];
+                        const BlockType block = chunk.blocks[blockIndex];
 
                         if (block == BlockType::Air) {
                             continue;
@@ -931,10 +663,7 @@ RenderStats renderVoxelWorld(
                         ++stats.solidBlocks;
 #endif
 
-                        uint8_t visibleFaces =
-                            chunk.visibleFaces[
-                                blockIndex
-                            ];
+                        uint8_t visibleFaces = chunk.visibleFaces[blockIndex];
 
 #if RENDERER_ENABLE_STATS
                         stats.facesTested += 6;
@@ -945,49 +674,33 @@ RenderStats renderVoxelWorld(
                         }
 
 #if RENDERER_MERGE_TOP_FACE_RUNS
-
                         // FACE_POS_Y は先ほどrun単位で処理済み。
                         // 通常block描画では残り5方向だけを見る。
-                        visibleFaces &=
-                            static_cast<uint8_t>(
-                                ~FACE_POS_Y
-                            );
+                        visibleFaces &= static_cast<uint8_t>(~FACE_POS_Y);
 
                         // 上面しか持たないブロックなら、
                         // 座標変換・frustum・face loopを全部省略できる。
                         if (visibleFaces == 0) {
                             continue;
                         }
-
 #endif
 
                         // Y方向の面はblock座標変換前に
                         // カメラとの位置関係だけで除外できる。
-                        const float blockY =
-                            static_cast<float>(y);
+                        const float blockY = static_cast<float>(y);
 
                         // -Y面がカメラを向く条件は
                         // camera.y < y - 0.5 のときだけ。
-                        if (camera.position.y >=
-                            blockY - 0.5f) {
-
-                            visibleFaces &=
-                                static_cast<uint8_t>(
-                                    ~FACE_NEG_Y
-                                );
+                        if (camera.position.y >= blockY - 0.5f) {
+                            visibleFaces &= static_cast<uint8_t>(~FACE_NEG_Y);
                         }
 
                         // +Y面がカメラを向く条件は
                         // camera.y > y + 0.5 のときだけ。
                         // Top-face merge有効時には既に消えているが、
                         // genericな判定として入れておく。
-                        if (camera.position.y <=
-                            blockY + 0.5f) {
-
-                            visibleFaces &=
-                                static_cast<uint8_t>(
-                                    ~FACE_POS_Y
-                                );
+                        if (camera.position.y <= blockY + 0.5f) {
+                            visibleFaces &= static_cast<uint8_t>(~FACE_POS_Y);
                         }
 
                         if (visibleFaces == 0) {
@@ -997,29 +710,15 @@ RenderStats renderVoxelWorld(
                         // ブロック中心をカメラ座標へ変換。
                         // これは面・頂点ごとではなくブロックごとに1回だけ行う。
                         Vec3 blockViewPosition{
-                            static_cast<float>(x) -
-                                camera.position.x,
-
-                            static_cast<float>(y) -
-                                camera.position.y,
-
-                            static_cast<float>(z) -
-                                camera.position.z
+                            static_cast<float>(x) - camera.position.x,
+                            static_cast<float>(y) - camera.position.y,
+                            static_cast<float>(z) - camera.position.z
                         };
 
                         blockViewPosition =
-                            rotateY(
-                                blockViewPosition,
-                                yawCos,
-                                yawSin
-                            );
-
+                            rotateY(blockViewPosition, yawCos, yawSin);
                         blockViewPosition =
-                            rotateX(
-                                blockViewPosition,
-                                pitchCos,
-                                pitchSin
-                            );
+                            rotateX(blockViewPosition, pitchCos, pitchSin);
 
                         if (!isSpherePotentiallyVisible(
                                 blockViewPosition,
@@ -1055,25 +754,19 @@ RenderStats renderVoxelWorld(
                             for (int i = 0; i < 4; ++i) {
 
                                 const Vec3& vertexOffset =
-                                    rotatedCubeVertices[
-                                        face.vertices[i]
-                                    ];
+                                    rotatedCubeVertices[face.vertices[i]];
 
                                 const Vec3 p{
-                                    blockViewPosition.x +
-                                        vertexOffset.x,
-
-                                    blockViewPosition.y +
-                                        vertexOffset.y,
-
-                                    blockViewPosition.z +
-                                        vertexOffset.z
+                                    blockViewPosition.x + vertexOffset.x,
+                                    blockViewPosition.y + vertexOffset.y,
+                                    blockViewPosition.z + vertexOffset.z
                                 };
 
                                 if (!project(p, projected[i])) {
                                     visible = false;
                                     break;
                                 }
+
                             }
 
                             if (!visible) {
@@ -1085,13 +778,9 @@ RenderStats renderVoxelWorld(
 #endif
 
                             const Color8 color =
-                                getBlockFaceColor(
-                                    block,
-                                    face.light
-                                );
+                                getBlockFaceColor(block, face.light);
 
 #if RENDERER_USE_QUAD_RASTERIZER
-
                             drawQuadDepth(
                                 framebuffer,
                                 projected[0],
@@ -1108,7 +797,6 @@ RenderStats renderVoxelWorld(
 #endif
 
 #else
-
                             drawTriangleDepth(
                                 framebuffer,
                                 projected[0],
@@ -1138,10 +826,15 @@ RenderStats renderVoxelWorld(
 #endif
 
                         }
+
                     }
+
                 }
+
             }
+
         }
+
     }
 
 #if RENDERER_ENABLE_STATS
