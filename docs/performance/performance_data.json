@@ -206,6 +206,12 @@
       "value": "RD0 1ms / RD1 4ms / RD2 8ms",
       "decision": "継続",
       "note": "残り時間の中心は triangle setup と判明したのでそこからさらに分離する"
+    },
+    {
+      "name": "edge slope setup vs depth plane setup",
+      "value": "RD0 1ms / RD1 3ms / RD2 7ms",
+      "decision": "済",
+      "note": "Depth plane setupはRD1/RD2で約1ms→残っているsetupコストの大部分は別の場所でdepth plane setupは主因ではない"
     }
   ],
   "attempts": [

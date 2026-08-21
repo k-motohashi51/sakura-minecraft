@@ -29,6 +29,10 @@ static volatile uint32_t rasterizerDiagnosticSink = 0;
 static volatile float rasterizerSetupDiagnosticSink = 0.0f;
 #endif
 
+#ifndef RASTERIZER_SKIP_DEPTH_SETUP
+#define RASTERIZER_SKIP_DEPTH_SETUP 0
+#endif
+
 static uint16_t depthBuffer[GAME_WIDTH * GAME_HEIGHT];
 
 void clearDepthBuffer()
@@ -310,6 +314,8 @@ void drawTriangleDepth(
 
 #endif
 
+#if !RASTERIZER_SKIP_DEPTH_SETUP
+
     const float invArea =
         1.0f / area;
 
@@ -358,6 +364,14 @@ void drawTriangleDepth(
             dx1 * depthDelta2 -
             dx2 * depthDelta1
         ) * invDet;
+
+#else
+
+    const float depth0 = 0.0f;
+    const float stepDepthX = 0.0f;
+    const float stepDepthY = 0.0f;
+
+#endif
 
 
 #if RASTERIZER_TRIM_SPAN_EDGES
