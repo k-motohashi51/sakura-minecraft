@@ -5,16 +5,16 @@
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
 - 最新 LCD 転送: **58 ms**
-- 最新採用 Renderer: **RD0 4 / RD1 13 / RD2 21 ms**
-- 最新採用 RD1 回転時: **6-17 ms**
+- 最新採用 Renderer: **RD0 4 / RD1 12 / RD2 19 ms**
+- 最新採用 RD1 回転時: **5-15 ms**
 
 ## サマリー
 
 - LCD: **351 -> 58 ms**（83.5%削減、約6.05倍）
-- Renderer RD1: **21 -> 13 ms**（38.1%削減）
-- Renderer RD2: **41 -> 21 ms**（48.8%削減）
-- RD1回転時: **12-27 -> 6-17 ms**
-- 現在の概算 R+L: RD0 **62 ms (16.1 fps)** / RD1 **71 ms (14.1 fps)** / RD2 **79 ms (12.7 fps)**
+- Renderer RD1: **21 -> 12 ms**（42.9%削減）
+- Renderer RD2: **41 -> 19 ms**（53.7%削減）
+- RD1回転時: **12-27 -> 5-15 ms**
+- 現在の概算 R+L: RD0 **62 ms (16.1 fps)** / RD1 **70 ms (14.3 fps)** / RD2 **77 ms (13.0 fps)**
 
 ## LCD転送
 
@@ -51,6 +51,7 @@
 | blockIndex++ | 4 | 13 | 21 | 6-17 ms | 差なし | 添字乗算を線形カウンタ化。性能差なし。コード簡素化目的なら残してよい |
 | 面色の事前計算 | 4 | 13 | 21 | 6-17 ms | 不採用 | 実測差なし。テーブル初期化が増えるため戻す判断 |
 | Visible block X mask | 4 | 13 | 21 | 6-17 ms | 不採用 | visibleFaces != 0 のxをrow mask化したが実測差なし。RAM増加もあるため戻す |
+| Rasterizer fast floor/ceil | 4 | 12 | 19 | 5-15 ms | 採用 | std::floor/std::ceilを整数変換ベースへ置換 |
 
 ### RD1 / RD2 の推移（簡易可視化）
 
@@ -88,6 +89,9 @@ blockIndex++
 Visible block X mask
   RD1 13 ms  ████████
   RD2 21 ms  ████████████
+Rasterizer fast floor/ceil
+  RD1 12 ms  ███████
+  RD2 19 ms  ███████████
 ```
 
 ## 試した最適化一覧
@@ -111,6 +115,7 @@ Visible block X mask
 | blockIndex++ | 実測差なし | 差なし |
 | 面色の事前計算 | 実測差なし | 不採用 |
 | Visible block X mask | 実測差なし | 不採用 |
+| Rasterizer fast floor/ceil | RD0 4->4, RD1 13->12, RD2 21->19 | 採用 |
 
 ## 補助計測
 

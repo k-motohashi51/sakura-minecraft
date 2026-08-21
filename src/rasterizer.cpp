@@ -25,6 +25,30 @@ void clearDepthBuffer()
     }
 }
 
+static int fastFloorToInt(
+    float value)
+{
+    const int i =
+        static_cast<int>(value);
+
+    return
+        static_cast<float>(i) > value
+            ? i - 1
+            : i;
+}
+
+static int fastCeilToInt(
+    float value)
+{
+    const int i =
+        static_cast<int>(value);
+
+    return
+        static_cast<float>(i) < value
+            ? i + 1
+            : i;
+}
+
 static float edgeFunction(
     float ax, float ay,
     float bx, float by,
@@ -109,21 +133,41 @@ void drawTriangleDepth(
 
     constexpr float SCANLINE_EPSILON = 0.001f;
 
-    int minX = static_cast<int>(
-        std::floor(std::min({v0.x, v1.x, v2.x}))
-    );
+    const float minXF =
+        std::min(
+            v0.x,
+            std::min(v1.x, v2.x)
+        );
 
-    int maxX = static_cast<int>(
-        std::ceil(std::max({v0.x, v1.x, v2.x}))
-    );
+    const float maxXF =
+        std::max(
+            v0.x,
+            std::max(v1.x, v2.x)
+        );
 
-    int minY = static_cast<int>(
-        std::floor(std::min({v0.y, v1.y, v2.y}))
-    );
+    const float minYF =
+        std::min(
+            v0.y,
+            std::min(v1.y, v2.y)
+        );
 
-    int maxY = static_cast<int>(
-        std::ceil(std::max({v0.y, v1.y, v2.y}))
-    );
+    const float maxYF =
+        std::max(
+            v0.y,
+            std::max(v1.y, v2.y)
+        );
+
+    int minX =
+        fastFloorToInt(minXF);
+
+    int maxX =
+        fastCeilToInt(maxXF);
+
+    int minY =
+        fastFloorToInt(minYF);
+
+    int maxY =
+        fastCeilToInt(maxYF);
 
     minX = std::max(minX, 0);
     maxX = std::min(maxX, GAME_WIDTH - 1);
@@ -313,14 +357,19 @@ void drawTriangleDepth(
             float leftX  = std::min(longX, shortX);
             float rightX = std::max(longX, shortX);
 
-            // pixel center x + 0.5 に対して
-            // left <= center < right
             int spanBeginX =
-                static_cast<int>(std::ceil(leftX - 0.5f - SCANLINE_EPSILON));
+                fastCeilToInt(
+                    leftX -
+                    0.5f -
+                    SCANLINE_EPSILON
+                );
 
-            // exclusive end
             int spanEndX =
-                static_cast<int>(std::ceil(rightX - 0.5f + SCANLINE_EPSILON));
+                fastCeilToInt(
+                    rightX -
+                    0.5f +
+                    SCANLINE_EPSILON
+                );
 
             spanBeginX = std::max(spanBeginX, minX);
 

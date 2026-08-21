@@ -124,6 +124,16 @@
       "rotate_max": 17,
       "status": "不採用",
       "note": "visibleFaces != 0 のxをrow mask化したが実測差なし。RAM増加もあるため戻す"
+    },
+    {
+      "stage": "Rasterizer fast floor/ceil",
+      "rd0": 4,
+      "rd1": 12,
+      "rd2": 19,
+      "rotate_min": 5,
+      "rotate_max": 15,
+      "status": "採用",
+      "note": "std::floor/std::ceilを整数変換ベースへ置換"
     }
   ],
   "micro_measurements": [
@@ -163,6 +173,7 @@
     {"name": "visibleFaces先読み", "result": "実測差なし", "decision": "不採用"},
     {"name": "blockIndex++", "result": "実測差なし", "decision": "差なし"},
     {"name": "面色の事前計算", "result": "実測差なし", "decision": "不採用"},
-    {"name": "Visible block X mask", "result": "実測差なし", "decision": "不採用"}
+    {"name": "Visible block X mask", "result": "実測差なし", "decision": "不採用"},
+    {"name": "Rasterizer fast floor/ceil", "result": "RD0 4->4, RD1 13->12, RD2 21->19", "decision": "採用"}
   ]
 }
