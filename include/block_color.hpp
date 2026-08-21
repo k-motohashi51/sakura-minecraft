@@ -3,7 +3,7 @@
 #include "chunk.hpp"
 #include "color8.hpp"
 
-constexpr Color8 getBlockBaseColor(BlockType block)
+inline Color8 getBlockBaseColor(BlockType block)
 {
     switch (block) {
 

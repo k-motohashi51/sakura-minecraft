@@ -3,6 +3,7 @@
 #include "debug_hud.hpp"
 #include "graphics.hpp"
 #include "game.hpp"
+#include "block_color.hpp"
 
 
 void updateDebugStats(
@@ -115,12 +116,6 @@ void renderDebugHud(
         BlockType::Stone
     };
 
-    static constexpr Color8 HOTBAR_COLORS[3] = {
-        rgb332(0x40, 0xA0, 0x40),
-        rgb332(0x80, 0x50, 0x20),
-        rgb332(0x80, 0x80, 0x80)
-    };
-
     constexpr int SLOT_SIZE = 12;
     constexpr int SLOT_GAP = 2;
     constexpr int SLOT_COUNT = 3;
@@ -155,7 +150,7 @@ void renderDebugHud(
             hotbarY + 1,
             SLOT_SIZE - 2,
             SLOT_SIZE - 2,
-            HOTBAR_COLORS[i]
+            getBlockBaseColor(HOTBAR_BLOCKS[i])
         );
     }
 }
