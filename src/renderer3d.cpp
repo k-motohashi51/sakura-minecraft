@@ -718,7 +718,7 @@ static void renderMergedTopFaces(
 
         } else {
         
-             renderTopFaceRunsForLayer<false>(
+            renderTopFaceRunsForLayer<false>(
                 chunk,
                 baseX,
                 baseZ,
@@ -822,7 +822,7 @@ RenderStats renderVoxelWorld(
     int minChunkX =
         std::max(
             0,
-            cameraChunkX - settings.renderDistanceChunks        
+            cameraChunkX - settings.renderDistanceChunks
     );
 
     int maxChunkX =
@@ -900,9 +900,9 @@ RenderStats renderVoxelWorld(
                 continue;
             }
 
-            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
             ++stats.chunksRendered;
-            #endif
+#endif
 
             const Chunk& chunk =
                 world.chunks[
@@ -926,7 +926,7 @@ RenderStats renderVoxelWorld(
                 rasterStats
             );
 
-#endif            
+#endif
 
             int blockIndex = 0;
 
@@ -942,9 +942,9 @@ RenderStats renderVoxelWorld(
                         int x = baseX + localX;
                         int z = baseZ + localZ;
 
-                        #if RENDERER_ENABLE_STATS  
+#if RENDERER_ENABLE_STATS  
                         ++stats.blocksTested;
-                        #endif
+#endif
 
                         BlockType block =
                             chunk.blocks[
@@ -955,24 +955,24 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
-                        #if RENDERER_ENABLE_STATS  
+#if RENDERER_ENABLE_STATS  
                         ++stats.solidBlocks;
-                        #endif
+#endif
 
                         uint8_t visibleFaces =
                             chunk.visibleFaces[
                                 blockIndex
                             ];
 
-                        #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                         stats.facesTested += 6;
-                        #endif
+#endif
 
                         if (visibleFaces == 0) {
                             continue;
                         }
 
-                        #if RENDERER_MERGE_TOP_FACE_RUNS
+#if RENDERER_MERGE_TOP_FACE_RUNS
 
                         // FACE_POS_Y は先ほどrun単位で処理済み。
                         // 通常block描画では残り5方向だけを見る。
@@ -987,7 +987,7 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
-                        #endif
+#endif
 
                         // Y方向の面はblock座標変換前に
                         // カメラとの位置関係だけで除外できる。
@@ -1067,9 +1067,9 @@ RenderStats renderVoxelWorld(
                                 continue;
                             }
 
-                            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                             ++stats.exposedFaces;
-                            #endif
+#endif
 
                             // 投影する前に裏面を除去する
                             if (!isFaceFacingCamera(
@@ -1113,9 +1113,9 @@ RenderStats renderVoxelWorld(
                                 continue;
                             }
 
-                            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                             ++stats.facesRendered;
-                            #endif
+#endif
 
                             const Color8 color =
                                 getBlockFaceColor(
@@ -1135,10 +1135,10 @@ RenderStats renderVoxelWorld(
                                 rasterStats
                             );                   
 
-                            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                             // 従来とのstats互換性維持
                             stats.trianglesRendered += 2;
-                            #endif
+#endif
 
 #else
 
@@ -1151,9 +1151,9 @@ RenderStats renderVoxelWorld(
                                 rasterStats
                             );
 
-                            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                             ++stats.trianglesRendered;
-                            #endif
+#endif
 
                             drawTriangleDepth(
                                 framebuffer,
@@ -1164,9 +1164,9 @@ RenderStats renderVoxelWorld(
                                 rasterStats
                             );
 
-                            #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
                             ++stats.trianglesRendered;
-                            #endif
+#endif
 
 #endif
 
@@ -1177,11 +1177,11 @@ RenderStats renderVoxelWorld(
         }
     }
 
-    #if RENDERER_ENABLE_STATS
+#if RENDERER_ENABLE_STATS
     stats.pixelsTested = rasterStats.pixelsTested;
     stats.pixelsInside = rasterStats.pixelsInside;
     stats.pixelsDepthPassed = rasterStats.pixelsDepthPassed;
-    #endif
+#endif
 
     return stats;
 }
