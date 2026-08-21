@@ -214,6 +214,26 @@
       "rotate_max": 8,
       "status": "採用",
       "note": "merged quadがnear planeをまたぐ場合だけ1ブロック単位quadへfallback。描画欠けを解消"
+    },
+    {
+      "stage": "Top-face run X/Z方向切替",
+      "rd0": 2,
+      "rd1": 5,
+      "rd2": 8,
+      "rotate_min": 3,
+      "rotate_max": 7,
+      "status": "採用",
+      "note": "視線が±Z寄りならX方向、±X寄りならZ方向へ上面runを結合。静止性能を維持しつつ回転時max 8->7ms"
+    },
+    {
+      "stage": "Merged top-face block early skip",
+      "rd0": 2,
+      "rd1": 4,
+      "rd2": 7,
+      "rotate_min": 3,
+      "rotate_max": 7,
+      "status": "採用",
+      "note": "FACE_POS_Yをrun描画後にvisibleFacesから除去し、上面しか持たないblockを座標変換・frustum判定前にskip"
     }
   ],
   "micro_measurements": [
@@ -288,6 +308,8 @@
     {"name": "Scanline edge trim無効化", "result": "RD0 4->3, RD1 12->9, RD2 19->15; 回転 5-15->4-11", "decision": "採用"},
     {"name": "Quad rasterizer", "result": "RD1 7->6, RD2 12->10; 回転 3-9->3-7", "decision": "採用"},
     {"name": "Top-face X run merge", "result": "RD1 6->5, RD2 10->8; 回転 3-7->1-5。ただし±X移動で描画欠け", "decision": "要修正"},
-    {"name": "Merged top-face near-plane fallback", "result": "RD0 2, RD1 5, RD2 8; 回転 3-8。描画欠け解消", "decision": "採用"}
+    {"name": "Merged top-face near-plane fallback", "result": "RD0 2, RD1 5, RD2 8; 回転 3-8。描画欠け解消", "decision": "採用"},
+    {"name": "Top-face run X/Z方向切替", "result": "RD0 2, RD1 5, RD2 8を維持; 回転max 8->7", "decision": "採用"},
+    {"name": "Merged top-face block early skip", "result": "RD1 5->4, RD2 8->7; 回転 3-7維持", "decision": "採用"}
   ]
 }

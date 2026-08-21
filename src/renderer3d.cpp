@@ -959,6 +959,23 @@ RenderStats renderVoxelWorld(
                             continue;
                         }
 
+                        #if RENDERER_MERGE_TOP_FACE_RUNS
+
+                        // FACE_POS_Y は先ほどrun単位で処理済み。
+                        // 通常block描画では残り5方向だけを見る。
+                        visibleFaces &=
+                            static_cast<uint8_t>(
+                                ~FACE_POS_Y
+                            );
+
+                        // 上面しか持たないブロックなら、
+                        // 座標変換・frustum・face loopを全部省略できる。
+                        if (visibleFaces == 0) {
+                            continue;
+                        }
+
+                        #endif
+
                         // ブロック中心をカメラ座標へ変換。
                         // これは面・頂点ごとではなくブロックごとに1回だけ行う。
                         Vec3 blockViewPosition{
@@ -1003,15 +1020,6 @@ RenderStats renderVoxelWorld(
                             if ((visibleFaces & face.mask) == 0) {
                                 continue;
                             }
-
-#if RENDERER_MERGE_TOP_FACE_RUNS
-
-                            // 上面は先ほどrun単位で描画済み
-                            if (face.mask == FACE_POS_Y) {
-                                continue;
-                            }
-
-#endif
 
                             #if RENDERER_ENABLE_STATS
                             ++stats.exposedFaces;
