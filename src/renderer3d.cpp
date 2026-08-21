@@ -333,6 +333,430 @@ static int projectWorldQuad(
     return projectedCount;
 }
 
+#if RENDERER_MERGE_TOP_FACE_RUNS
+
+static void renderMergedTopFaces(
+    const Chunk& chunk,
+    int baseX,
+    int baseZ,
+    const Camera3D& camera,
+    float yawCos,
+    float yawSin,
+    float pitchCos,
+    float pitchSin,
+    bool mergeTopAlongX,
+    Color8* framebuffer,
+    RasterStats& rasterStats)
+{
+    for (int y = 0;
+        y < WORLD_Y;
+        ++y) {
+
+        // FACE_POS_Y と同じ向き判定
+        if (camera.position.y <=
+            static_cast<float>(y) + 0.5f) {
+            continue;
+        }
+
+        if (mergeTopAlongX) {
+
+            for (int localZ = 0;
+                localZ < CHUNK_Z;
+                ++localZ) {
+
+
+                int localX = 0;
+
+                while (localX < CHUNK_X) {
+
+                    const int index =
+                        localX +
+                        localZ * CHUNK_X +
+                        y * CHUNK_X * CHUNK_Z;
+
+                    if (
+                        (chunk.visibleFaces[index] &
+                        FACE_POS_Y) == 0
+                    ) {
+                        ++localX;
+                        continue;
+                    }
+
+                    const BlockType block =
+                        chunk.blocks[index];
+
+                    const int runStart =
+                        localX;
+
+                    ++localX;
+
+                    while (localX < CHUNK_X) {
+
+                        const int nextIndex =
+                            localX +
+                            localZ * CHUNK_X +
+                            y * CHUNK_X * CHUNK_Z;
+
+                        if (
+                            (chunk.visibleFaces[nextIndex] &
+                            FACE_POS_Y) == 0 ||
+                            chunk.blocks[nextIndex] != block
+                        ) {
+                            break;
+                        }
+
+                        ++localX;
+                    }
+
+                    const int runEnd =
+                        localX - 1;
+
+
+                    const float minX =
+                        static_cast<float>(
+                            baseX + runStart
+                        ) - 0.5f;
+
+                    const float maxX =
+                        static_cast<float>(
+                            baseX + runEnd
+                        ) + 0.5f;
+
+                    const float faceY =
+                        static_cast<float>(y) +
+                        0.5f;
+
+                    const float minZ =
+                        static_cast<float>(
+                            baseZ + localZ
+                        ) - 0.5f;
+
+                    const float maxZ =
+                        static_cast<float>(
+                            baseZ + localZ
+                        ) + 0.5f;
+
+
+                    Vec3 worldVertices[4] =
+                    {
+                        {minX, faceY, minZ},
+                        {minX, faceY, maxZ},
+                        {maxX, faceY, maxZ},
+                        {maxX, faceY, minZ}
+                    };
+
+
+                    const Color8 color =
+                        getBlockFaceColor(
+                            block,
+                            255
+                        );
+
+                    ProjectedVertex projected[4];
+
+                    const int projectedCount =
+                        projectWorldQuad(
+                            worldVertices,
+                            camera,
+                            yawCos,
+                            yawSin,
+                            pitchCos,
+                            pitchSin,
+                            projected
+                        );
+
+
+                    if (projectedCount == 4) {
+
+                        // 全頂点がnear planeより前。
+                        // 通常の高速なmerged Quad。
+                        drawQuadDepth(
+                            framebuffer,
+                            projected[0],
+                            projected[1],
+                            projected[2],
+                            projected[3],
+                            color,
+                            rasterStats
+                        );
+
+                    } else if (projectedCount != 0) {
+
+                        // merged Quadがnear planeをまたいでいる。
+                        // run全体を消さず、
+                        // 従来と同じ1ブロック単位へフォールバック。
+                        for (int fallbackX = runStart;
+                            fallbackX <= runEnd;
+                            ++fallbackX) {
+
+                            const float blockMinX =
+                                static_cast<float>(
+                                    baseX + fallbackX
+                                ) - 0.5f;
+
+                            const float blockMaxX =
+                                static_cast<float>(
+                                    baseX + fallbackX
+                                ) + 0.5f;
+
+
+                            Vec3 blockVertices[4] =
+                            {
+                                {
+                                    blockMinX,
+                                    faceY,
+                                    minZ
+                                },
+                                {
+                                    blockMinX,
+                                    faceY,
+                                    maxZ
+                                },
+                                {
+                                    blockMaxX,
+                                    faceY,
+                                    maxZ
+                                },
+                                {
+                                    blockMaxX,
+                                    faceY,
+                                    minZ
+                                }
+                            };
+
+
+                            ProjectedVertex blockProjected[4];
+
+                            if (projectWorldQuad(
+                                    blockVertices,
+                                    camera,
+                                    yawCos,
+                                    yawSin,
+                                    pitchCos,
+                                    pitchSin,
+                                    blockProjected) != 4) {
+
+                                continue;
+                            }
+
+
+                            drawQuadDepth(
+                                framebuffer,
+                                blockProjected[0],
+                                blockProjected[1],
+                                blockProjected[2],
+                                blockProjected[3],
+                                color,
+                                rasterStats
+                            );
+                        }
+                    }
+                }
+            }
+        } else {
+        
+            // Z方向へrunを伸ばす。
+            // localXを固定してlocalZを走査する。
+            for (int localX = 0;
+                localX < CHUNK_X;
+                ++localX) {
+
+                int localZ = 0;
+
+                while (localZ < CHUNK_Z) {
+
+                    const int index =
+                        localX +
+                        localZ * CHUNK_X +
+                        y * CHUNK_X * CHUNK_Z;
+
+                    if (
+                        (chunk.visibleFaces[index] &
+                        FACE_POS_Y) == 0
+                    ) {
+                        ++localZ;
+                        continue;
+                    }
+
+                    const BlockType block =
+                        chunk.blocks[index];
+
+                    const int runStart =
+                        localZ;
+
+                    ++localZ;
+
+
+                    // 同じBlockTypeかつ上面露出が
+                    // 続く範囲をZ方向へまとめる
+                    while (localZ < CHUNK_Z) {
+
+                        const int nextIndex =
+                            localX +
+                            localZ * CHUNK_X +
+                            y * CHUNK_X * CHUNK_Z;
+
+                        if (
+                            (chunk.visibleFaces[nextIndex] &
+                            FACE_POS_Y) == 0 ||
+                            chunk.blocks[nextIndex] != block
+                        ) {
+                            break;
+                        }
+
+                        ++localZ;
+                    }
+
+                    const int runEnd =
+                        localZ - 1;
+
+
+                    const float minX =
+                        static_cast<float>(
+                            baseX + localX
+                        ) - 0.5f;
+
+                    const float maxX =
+                        static_cast<float>(
+                            baseX + localX
+                        ) + 0.5f;
+
+                    const float faceY =
+                        static_cast<float>(y) +
+                        0.5f;
+
+                    const float minZ =
+                        static_cast<float>(
+                            baseZ + runStart
+                        ) - 0.5f;
+
+                    const float maxZ =
+                        static_cast<float>(
+                            baseZ + runEnd
+                        ) + 0.5f;
+
+
+                    Vec3 worldVertices[4] =
+                    {
+                        {minX, faceY, minZ},
+                        {minX, faceY, maxZ},
+                        {maxX, faceY, maxZ},
+                        {maxX, faceY, minZ}
+                    };
+
+
+                    const Color8 color =
+                        getBlockFaceColor(
+                            block,
+                            255
+                        );
+
+
+                    ProjectedVertex projected[4];
+
+                    const int projectedCount =
+                        projectWorldQuad(
+                            worldVertices,
+                            camera,
+                            yawCos,
+                            yawSin,
+                            pitchCos,
+                            pitchSin,
+                            projected
+                        );
+
+
+                    if (projectedCount == 4) {
+
+                        // 通常のmerged Quad
+                        drawQuadDepth(
+                            framebuffer,
+                            projected[0],
+                            projected[1],
+                            projected[2],
+                            projected[3],
+                            color,
+                            rasterStats
+                        );
+
+                    } else if (projectedCount != 0) {
+
+                        // near planeをまたいだ場合だけ、
+                        // Z方向の各ブロックへfallback
+                        for (int fallbackZ = runStart;
+                            fallbackZ <= runEnd;
+                            ++fallbackZ) {
+
+                            const float blockMinZ =
+                                static_cast<float>(
+                                    baseZ + fallbackZ
+                                ) - 0.5f;
+
+                            const float blockMaxZ =
+                                static_cast<float>(
+                                    baseZ + fallbackZ
+                                ) + 0.5f;
+
+
+                            Vec3 blockVertices[4] =
+                            {
+                                {
+                                    minX,
+                                    faceY,
+                                    blockMinZ
+                                },
+                                {
+                                    minX,
+                                    faceY,
+                                    blockMaxZ
+                                },
+                                {
+                                    maxX,
+                                    faceY,
+                                    blockMaxZ
+                                },
+                                {
+                                    maxX,
+                                    faceY,
+                                    blockMinZ
+                                }
+                            };
+
+
+                            ProjectedVertex blockProjected[4];
+
+                            if (projectWorldQuad(
+                                    blockVertices,
+                                    camera,
+                                    yawCos,
+                                    yawSin,
+                                    pitchCos,
+                                    pitchSin,
+                                    blockProjected) != 4) {
+
+                                continue;
+                            }
+
+
+                            drawQuadDepth(
+                                framebuffer,
+                                blockProjected[0],
+                                blockProjected[1],
+                                blockProjected[2],
+                                blockProjected[3],
+                                color,
+                                rasterStats
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#endif
+
 RenderStats renderVoxelWorld(
     const World& world,
     const Camera3D& camera,
@@ -505,415 +929,23 @@ RenderStats renderVoxelWorld(
                     chunkZ * WORLD_CHUNKS_X
                 ];
 
-            #if RENDERER_MERGE_TOP_FACE_RUNS
-
-            for (int y = 0;
-                y < WORLD_Y;
-                ++y) {
-
-                // FACE_POS_Y と同じ向き判定
-                if (camera.position.y <=
-                    static_cast<float>(y) + 0.5f) {
-                    continue;
-                }
-
-                if (mergeTopAlongX) {
-
-                    for (int localZ = 0;
-                        localZ < CHUNK_Z;
-                        ++localZ) {
-
-
-                        int localX = 0;
-
-                        while (localX < CHUNK_X) {
-
-                            const int index =
-                                localX +
-                                localZ * CHUNK_X +
-                                y * CHUNK_X * CHUNK_Z;
-
-                            if (
-                                (chunk.visibleFaces[index] &
-                                FACE_POS_Y) == 0
-                            ) {
-                                ++localX;
-                                continue;
-                            }
-
-                            const BlockType block =
-                                chunk.blocks[index];
-
-                            const int runStart =
-                                localX;
-
-                            ++localX;
-
-                            while (localX < CHUNK_X) {
-
-                                const int nextIndex =
-                                    localX +
-                                    localZ * CHUNK_X +
-                                    y * CHUNK_X * CHUNK_Z;
-
-                                if (
-                                    (chunk.visibleFaces[nextIndex] &
-                                    FACE_POS_Y) == 0 ||
-                                    chunk.blocks[nextIndex] != block
-                                ) {
-                                    break;
-                                }
-
-                                ++localX;
-                            }
-
-                            const int runEnd =
-                                localX - 1;
-
-
-                            const float minX =
-                                static_cast<float>(
-                                    baseX + runStart
-                                ) - 0.5f;
-
-                            const float maxX =
-                                static_cast<float>(
-                                    baseX + runEnd
-                                ) + 0.5f;
-
-                            const float faceY =
-                                static_cast<float>(y) +
-                                0.5f;
-
-                            const float minZ =
-                                static_cast<float>(
-                                    baseZ + localZ
-                                ) - 0.5f;
-
-                            const float maxZ =
-                                static_cast<float>(
-                                    baseZ + localZ
-                                ) + 0.5f;
-
-
-                            Vec3 worldVertices[4] =
-                            {
-                                {minX, faceY, minZ},
-                                {minX, faceY, maxZ},
-                                {maxX, faceY, maxZ},
-                                {maxX, faceY, minZ}
-                            };
-
-
-                            const Color8 color =
-                                getBlockFaceColor(
-                                    block,
-                                    255
-                                );
-
-                            ProjectedVertex projected[4];
-
-                            const int projectedCount =
-                                projectWorldQuad(
-                                    worldVertices,
-                                    camera,
-                                    yawCos,
-                                    yawSin,
-                                    pitchCos,
-                                    pitchSin,
-                                    projected
-                                );
-
-
-                            if (projectedCount == 4) {
-
-                                // 全頂点がnear planeより前。
-                                // 通常の高速なmerged Quad。
-                                drawQuadDepth(
-                                    framebuffer,
-                                    projected[0],
-                                    projected[1],
-                                    projected[2],
-                                    projected[3],
-                                    color,
-                                    rasterStats
-                                );
-
-                            } else if (projectedCount != 0) {
-
-                                // merged Quadがnear planeをまたいでいる。
-                                // run全体を消さず、
-                                // 従来と同じ1ブロック単位へフォールバック。
-                                for (int fallbackX = runStart;
-                                    fallbackX <= runEnd;
-                                    ++fallbackX) {
-
-                                    const float blockMinX =
-                                        static_cast<float>(
-                                            baseX + fallbackX
-                                        ) - 0.5f;
-
-                                    const float blockMaxX =
-                                        static_cast<float>(
-                                            baseX + fallbackX
-                                        ) + 0.5f;
-
-
-                                    Vec3 blockVertices[4] =
-                                    {
-                                        {
-                                            blockMinX,
-                                            faceY,
-                                            minZ
-                                        },
-                                        {
-                                            blockMinX,
-                                            faceY,
-                                            maxZ
-                                        },
-                                        {
-                                            blockMaxX,
-                                            faceY,
-                                            maxZ
-                                        },
-                                        {
-                                            blockMaxX,
-                                            faceY,
-                                            minZ
-                                        }
-                                    };
-
-
-                                    ProjectedVertex blockProjected[4];
-
-                                    if (projectWorldQuad(
-                                            blockVertices,
-                                            camera,
-                                            yawCos,
-                                            yawSin,
-                                            pitchCos,
-                                            pitchSin,
-                                            blockProjected) != 4) {
-
-                                        continue;
-                                    }
-
-
-                                    drawQuadDepth(
-                                        framebuffer,
-                                        blockProjected[0],
-                                        blockProjected[1],
-                                        blockProjected[2],
-                                        blockProjected[3],
-                                        color,
-                                        rasterStats
-                                    );
-                                }
-                            }
-                        }
-                    }
-                } else {
-             
-                    // Z方向へrunを伸ばす。
-                    // localXを固定してlocalZを走査する。
-                    for (int localX = 0;
-                        localX < CHUNK_X;
-                        ++localX) {
-
-                        int localZ = 0;
-
-                        while (localZ < CHUNK_Z) {
-
-                            const int index =
-                                localX +
-                                localZ * CHUNK_X +
-                                y * CHUNK_X * CHUNK_Z;
-
-                            if (
-                                (chunk.visibleFaces[index] &
-                                FACE_POS_Y) == 0
-                            ) {
-                                ++localZ;
-                                continue;
-                            }
-
-                            const BlockType block =
-                                chunk.blocks[index];
-
-                            const int runStart =
-                                localZ;
-
-                            ++localZ;
-
-
-                            // 同じBlockTypeかつ上面露出が
-                            // 続く範囲をZ方向へまとめる
-                            while (localZ < CHUNK_Z) {
-
-                                const int nextIndex =
-                                    localX +
-                                    localZ * CHUNK_X +
-                                    y * CHUNK_X * CHUNK_Z;
-
-                                if (
-                                    (chunk.visibleFaces[nextIndex] &
-                                    FACE_POS_Y) == 0 ||
-                                    chunk.blocks[nextIndex] != block
-                                ) {
-                                    break;
-                                }
-
-                                ++localZ;
-                            }
-
-                            const int runEnd =
-                                localZ - 1;
-
-
-                            const float minX =
-                                static_cast<float>(
-                                    baseX + localX
-                                ) - 0.5f;
-
-                            const float maxX =
-                                static_cast<float>(
-                                    baseX + localX
-                                ) + 0.5f;
-
-                            const float faceY =
-                                static_cast<float>(y) +
-                                0.5f;
-
-                            const float minZ =
-                                static_cast<float>(
-                                    baseZ + runStart
-                                ) - 0.5f;
-
-                            const float maxZ =
-                                static_cast<float>(
-                                    baseZ + runEnd
-                                ) + 0.5f;
-
-
-                            Vec3 worldVertices[4] =
-                            {
-                                {minX, faceY, minZ},
-                                {minX, faceY, maxZ},
-                                {maxX, faceY, maxZ},
-                                {maxX, faceY, minZ}
-                            };
-
-
-                            const Color8 color =
-                                getBlockFaceColor(
-                                    block,
-                                    255
-                                );
-
-
-                            ProjectedVertex projected[4];
-
-                            const int projectedCount =
-                                projectWorldQuad(
-                                    worldVertices,
-                                    camera,
-                                    yawCos,
-                                    yawSin,
-                                    pitchCos,
-                                    pitchSin,
-                                    projected
-                                );
-
-
-                            if (projectedCount == 4) {
-
-                                // 通常のmerged Quad
-                                drawQuadDepth(
-                                    framebuffer,
-                                    projected[0],
-                                    projected[1],
-                                    projected[2],
-                                    projected[3],
-                                    color,
-                                    rasterStats
-                                );
-
-                            } else if (projectedCount != 0) {
-
-                                // near planeをまたいだ場合だけ、
-                                // Z方向の各ブロックへfallback
-                                for (int fallbackZ = runStart;
-                                    fallbackZ <= runEnd;
-                                    ++fallbackZ) {
-
-                                    const float blockMinZ =
-                                        static_cast<float>(
-                                            baseZ + fallbackZ
-                                        ) - 0.5f;
-
-                                    const float blockMaxZ =
-                                        static_cast<float>(
-                                            baseZ + fallbackZ
-                                        ) + 0.5f;
-
-
-                                    Vec3 blockVertices[4] =
-                                    {
-                                        {
-                                            minX,
-                                            faceY,
-                                            blockMinZ
-                                        },
-                                        {
-                                            minX,
-                                            faceY,
-                                            blockMaxZ
-                                        },
-                                        {
-                                            maxX,
-                                            faceY,
-                                            blockMaxZ
-                                        },
-                                        {
-                                            maxX,
-                                            faceY,
-                                            blockMinZ
-                                        }
-                                    };
-
-
-                                    ProjectedVertex blockProjected[4];
-
-                                    if (projectWorldQuad(
-                                            blockVertices,
-                                            camera,
-                                            yawCos,
-                                            yawSin,
-                                            pitchCos,
-                                            pitchSin,
-                                            blockProjected) != 4) {
-
-                                        continue;
-                                    }
-
-
-                                    drawQuadDepth(
-                                        framebuffer,
-                                        blockProjected[0],
-                                        blockProjected[1],
-                                        blockProjected[2],
-                                        blockProjected[3],
-                                        color,
-                                        rasterStats
-                                    );
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-   
-            #endif
+#if RENDERER_MERGE_TOP_FACE_RUNS
+
+            renderMergedTopFaces(
+                chunk,
+                baseX,
+                baseZ,
+                camera,
+                yawCos,
+                yawSin,
+                pitchCos,
+                pitchSin,
+                mergeTopAlongX,
+                framebuffer,
+                rasterStats
+            );
+
+#endif            
 
             int blockIndex = 0;
 
