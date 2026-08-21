@@ -7,6 +7,7 @@
 #include "renderer3d.hpp"
 #include "rasterizer.hpp"
 
+
 #ifndef RENDERER_ENABLE_STATS
 #define RENDERER_ENABLE_STATS 1
 #endif
@@ -18,6 +19,15 @@
 #ifndef RENDERER_MERGE_TOP_FACE_RUNS
 #define RENDERER_MERGE_TOP_FACE_RUNS 0
 #endif
+
+
+static constexpr float NEAR_Z = 0.1f;
+static constexpr float FOCAL_LENGTH = 80.0f;
+static constexpr float FRUSTUM_VERTICAL_SLOPE = 0.75f;
+static constexpr float FRUSTUM_HORIZONTAL_PLANE_NORM = 1.41421356f; // sqrt(2)
+static constexpr float FRUSTUM_VERTICAL_PLANE_NORM = 1.25f;
+static constexpr float CHUNK_BOUND_RADIUS = 6.9282032f;
+static constexpr float BLOCK_BOUND_RADIUS = 0.8660254f;
 
 static const Vec3 cubeVertices[8] =
 {
@@ -56,18 +66,6 @@ static bool isSpherePotentiallyVisible(
     const Vec3& p,
     float radius)
 {
-    constexpr float NEAR_Z =
-        0.1f;
-
-    constexpr float VERTICAL_SLOPE =
-        0.75f;
-
-    constexpr float HORIZONTAL_PLANE_NORM =
-        1.41421356f; // sqrt(2)
-
-    constexpr float VERTICAL_PLANE_NORM =
-        1.25f;
-
     if (
         p.z + radius <=
         NEAR_Z
@@ -77,7 +75,7 @@ static bool isSpherePotentiallyVisible(
 
     const float horizontalRadius =
         radius *
-        HORIZONTAL_PLANE_NORM;
+        FRUSTUM_HORIZONTAL_PLANE_NORM;
 
     if (
         p.x - p.z >
@@ -95,11 +93,11 @@ static bool isSpherePotentiallyVisible(
 
     const float verticalRadius =
         radius *
-        VERTICAL_PLANE_NORM;
+        FRUSTUM_VERTICAL_PLANE_NORM;
 
     if (
         p.y -
-        VERTICAL_SLOPE * p.z >
+        FRUSTUM_VERTICAL_SLOPE * p.z >
         verticalRadius
     ) {
         return false;
@@ -107,7 +105,7 @@ static bool isSpherePotentiallyVisible(
 
     if (
         -p.y -
-        VERTICAL_SLOPE * p.z >
+        FRUSTUM_VERTICAL_SLOPE * p.z >
         verticalRadius
     ) {
         return false;
@@ -235,9 +233,6 @@ static bool project(
     const Vec3& p,
     ProjectedVertex& screen)
 {
-    constexpr float NEAR_Z = 0.1f;
-    constexpr float focalLength = 80.0f;
-
     if (p.z <= NEAR_Z) {
         return false;
     }
@@ -246,11 +241,11 @@ static bool project(
 
     screen.x =
         GAME_WIDTH * 0.5f +
-        p.x * screen.invZ * focalLength;
+        p.x * screen.invZ * FOCAL_LENGTH;
 
     screen.y =
         GAME_HEIGHT * 0.5f -
-        p.y * screen.invZ * focalLength;
+        p.y * screen.invZ * FOCAL_LENGTH;
 
     return true;
 }
@@ -886,13 +881,6 @@ RenderStats renderVoxelWorld(
                     pitchSin
                 );
 
-
-            // 8x8x8 AABBを完全に含む球
-            // sqrt(4^2 + 4^2 + 4^2)
-            constexpr float
-            CHUNK_BOUND_RADIUS =
-                6.9282032f;
-
             if (!isSpherePotentiallyVisible(
                     chunkViewPosition,
                     CHUNK_BOUND_RADIUS)) {
@@ -1048,11 +1036,6 @@ RenderStats renderVoxelWorld(
                                 pitchCos,
                                 pitchSin
                             );
-
-                        // 完全に視錐台外なら、
-                        // face判定・project・rasterizeを全部省略
-                        constexpr float BLOCK_BOUND_RADIUS =
-                            0.8660254f;
 
                         if (!isSpherePotentiallyVisible(
                                 blockViewPosition,
