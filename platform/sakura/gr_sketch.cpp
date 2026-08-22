@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include <cstdio>
 
 #include "framebuffer.hpp"
 #include "game.hpp"
@@ -7,20 +6,11 @@
 #include "debug_hud.hpp"
 #include "lcd.hpp"
 #include "sakura_input.hpp"
-#include "graphics.hpp"
+#include "runtime_ui.hpp"
 
 
-static unsigned long
-lastRenderUs = 0;
-
-static unsigned long
-lastLcdUs = 0;
-
-static unsigned long
-lastWaitUs = 0;
-
-static unsigned long
-lastFrameUs = 0;
+static RuntimeUiPerformanceMetrics
+performanceMetrics{};
 
 static GameState game;
 
@@ -113,43 +103,11 @@ void loop()
         renderFramebuffer
     );
 
-
-    // 1フレーム前の実測値を表示
-    char timingText[32];
-
-    std::snprintf(
-        timingText,
-        sizeof(timingText),
-        "R:%lu LCD:%lu",
-        lastRenderUs / 1000,
-        lastLcdUs / 1000
-    );
-
-    drawText(
+    // Performance HUD。R計測には含めない。
+    runtimeUiRenderPerformanceHud(
         renderFramebuffer,
-        2,
-        42,
-        timingText,
-        COLOR8_WHITE
+        performanceMetrics
     );
-
-    std::snprintf(
-        timingText,
-        sizeof(timingText),
-        "W:%lu F:%lu",
-        lastWaitUs / 1000,
-        lastFrameUs / 1000
-    );
-
-
-    drawText(
-        renderFramebuffer,
-        2,
-        50,
-        timingText,
-        COLOR8_WHITE
-    );
-
 
     // 前フレームのLCD転送について、
     // Render終了後に残っていた待ち時間だけ測る
@@ -187,15 +145,15 @@ void loop()
     );
 
 
-    lastRenderUs =
+    performanceMetrics.renderUs =
         currentRenderUs;
 
-    lastLcdUs =
+    performanceMetrics.lcdUs =
         currentLcdUs;
 
-    lastWaitUs =
+    performanceMetrics.waitUs =
         currentWaitUs;
 
-    lastFrameUs =
+    performanceMetrics.frameUs =
         micros() - frameStartUs;
 }
