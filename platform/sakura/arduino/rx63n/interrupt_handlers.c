@@ -599,7 +599,16 @@ void  Interrupt_IIC_ICTXI3(void){ }
 void  Interrupt_IIC_ICTEI3(void){ }
 
 // DMAC DMAC0I
-void INT_Excep_DMAC_DMAC0I(void){ }
+// void INT_Excep_DMAC_DMAC0I(void){ }
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+extern void lcdDmac0TransferEndIsr(void);
+
+// DMAC DMAC0I
+void INT_Excep_DMAC_DMAC0I(void)
+{
+    lcdDmac0TransferEndIsr();
+}
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 // DMAC DMAC1I
 void INT_Excep_DMAC_DMAC1I(void){ }

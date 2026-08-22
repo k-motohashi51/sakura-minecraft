@@ -27,6 +27,15 @@ LCD_DMA_WORD_COUNT =
 static constexpr unsigned long
 LCD_DMA_WAIT_LIMIT = 10000000UL;
 
+static volatile bool
+lcdDmaTransferDone = false;
+
+extern "C"
+void lcdDmac0TransferEndIsr()
+{
+    lcdDmaTransferDone = true;
+}
+
 // 160 words × 縦2行
 // 320 × 4 bytes = 1280 bytes
 static uint32_t
@@ -88,6 +97,16 @@ static void dmacInitForRspi0Tx()
     DMAC0.DMCSL.BYTE = 0;
     DMAC0.DMINT.BYTE = 0;
 
+    // DMAC0転送終了割り込み
+    DMAC0.DMINT.BIT.DTIE = 1;
+
+    IR(DMAC, DMAC0I) = 0;
+
+    // 優先度は中程度で開始
+    IPR(DMAC, DMAC0I) = 5;
+
+    IEN(DMAC, DMAC0I) = 1;
+
     DMAC0.DMDAR =
         const_cast<unsigned long*>(
             &RSPI0.SPDR.LONG
@@ -116,6 +135,9 @@ static void rspiDmaStart32(
             LCD_DMA_WORD_COUNT - 1
         );
 
+    lcdDmaTransferDone = false;
+    IR(DMAC, DMAC0I) = 0;
+
     // DMAを先に転送可能状態にする
     DMAC0.DMCNT.BIT.DTE = 1;
 
@@ -137,14 +159,14 @@ static bool rspiDmaWait32()
         LCD_DMA_WAIT_LIMIT;
 
     while (
-        DMAC0.DMCNT.BIT.DTE != 0 &&
+        !lcdDmaTransferDone &&
         waitCount > 0
     ) {
         --waitCount;
     }
 
     const bool completed =
-        DMAC0.DMCNT.BIT.DTE == 0;
+        lcdDmaTransferDone;
 
     if (!completed) {
         const unsigned long remaining =
