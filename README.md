@@ -236,7 +236,25 @@ GR-SAKURA 側では通信が途切れた場合に
 | RT | ブロック破壊 |
 | LB | Render distance を下げる |
 | RB | Render distance を上げる |
-| Menu / Start | Benchmark mode 切り替え |
+| Menu / Start | Settings を開く / 閉じる |
+
+Settings 画面:
+
+| Input | Action |
+| --- | --- |
+| Left Stick Up / Down | 項目選択 |
+| Left Stick Left / Right | 値変更 |
+| A | 値変更 |
+| B / Menu / Start | Settings を閉じる |
+
+設定項目:
+
+```text
+LCD   : FULL / INTERLACE
+HUD   : ALL / DEBUG / PERF / MEM / OFF
+RD    : Render Distance
+BENCH : Benchmark mode
+```
 
 現在選択できるブロック:
 
@@ -252,14 +270,22 @@ GR-SAKURA + 320x240 LCD での現在の代表的な実測値:
 
 | Item | Result |
 | --- | ---: |
-| LCD transfer | 58 ms |
-| Renderer RD0 | 2 ms |
-| Renderer RD1 | 4 ms |
-| Renderer RD2 | 6 ms |
-| Renderer RD1 rotation | 3-6 ms |
-| Static RAM | 75,232 bytes |
-| RAM usage | 57.40% |
+| LCD Full | 約57 ms |
+| LCD Interlaced | 約29 ms |
+| Full FPS | 17-18 |
+| Interlaced FPS | 約33 |
+| Renderer RD0 | 約2 ms |
+| Renderer RD1 | 約4 ms |
+| Renderer RD2 | 約7 ms |
+| Renderer RD1 rotation | 約3-6 ms |
+| Static RAM | 約94.8 KiB |
+| RAM usage | 約74.1% |
+| Dynamic span | 約29.2 KiB |
+| Heap extent | 約1.2 KiB |
+| Current headroom | 約27.7 KiB |
+| Stack high-water | 約1.0 KiB |
 
+LCD Full / InterlacedともDMAC非同期転送です。
 LCD 転送が現在の主な frame time を占めています。
 
 詳細な最適化履歴は次にあります。
@@ -300,10 +326,23 @@ GR-SAKURA build 後の static RAM 使用量は
 tools/log_sakura_memory.py
 ```
 
-static RAM は:
+記録している主な値:
 
 ```text
-data + bss
+- static_ram: data + bss
+- static_span: _end - _data
+- dynamic_span: _istack - _end
+```
+
+実機の Memory HUD ではさらに次を表示できます。
+
+```text
+- current stack
+- stack high-water mark
+- heap extent
+- current heap/stack headroom
+- framebuffer
+- LCD DMA buffer
 ```
 
 として記録します。

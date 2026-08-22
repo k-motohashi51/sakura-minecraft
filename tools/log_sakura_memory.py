@@ -108,24 +108,24 @@ def read_elf_layout(elf_path):
 
     data_start = symbols.get("_data")
     static_end = symbols.get("_end")
-    user_stack_top = symbols.get("_ustack")
+    interrupt_stack_top = symbols.get("_istack")
 
     if (
         data_start is None or
         static_end is None or
-        user_stack_top is None or
-        not (
-            data_start <
-            static_end <
-            user_stack_top <=
-            RAM_TOTAL
+    interrupt_stack_top is None or
+    not (
+        data_start <
+        static_end <
+        interrupt_stack_top <=
+        RAM_TOTAL
         )
     ):
         return None, None
 
     return (
         static_end - data_start,
-        user_stack_top - static_end,
+        interrupt_stack_top - static_end,
     )
 
 
@@ -147,7 +147,7 @@ def main():
     text_size, data_size, bss_size = \
         read_elf_size(elf_path)
 
-    static_span, dynamic_headroom = \
+    static_span, dynamic_span = \
         read_elf_layout(elf_path)
 
     static_ram = (
@@ -189,7 +189,7 @@ def main():
                 "ram_free",
                 "ram_usage_percent",
                 "static_span",
-                "dynamic_headroom",
+                "dynamic_span",
             ])
 
         writer.writerow([
@@ -205,7 +205,7 @@ def main():
             ram_free,
             f"{ram_usage_percent:.2f}",
             static_span if static_span is not None else "",
-            dynamic_headroom if dynamic_headroom is not None else "",
+            dynamic_span if dynamic_span is not None else "",
         ])
 
     print(
@@ -217,7 +217,7 @@ def main():
         f" free={ram_free}"
         f" ({ram_usage_percent:.2f}%)"
         f" static_span={static_span}"
-        f" dynamic_headroom={dynamic_headroom}"
+        f" dynamic_span={dynamic_span}"
     )
 
     return 0
