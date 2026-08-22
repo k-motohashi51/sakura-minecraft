@@ -17,6 +17,123 @@ RSPI_SPB_8BIT = 0x0700u;
 static constexpr uint16_t
 RSPI_SPB_32BIT = 0x0200u;
 
+static constexpr uint8_t
+RSPI0_SPTI_VECTOR = 40;
+
+static constexpr int
+LCD_DMA_WORD_COUNT =
+    GAME_WIDTH * 2;
+
+// 160 words × 縦2行
+// 320 × 4 bytes = 1280 bytes
+static uint32_t
+lcdDmaTxBuffer[LCD_DMA_WORD_COUNT];
+
+
+static void buildLcdDmaLogicalRow2x(
+    const Color8* row)
+{
+    for (int x = 0;
+        x < GAME_WIDTH;
+        ++x) {
+
+        const uint16_t color =
+            color8ToRgb565(row[x]);
+
+        const uint32_t packed =
+            (
+                static_cast<uint32_t>(color)
+                << 16
+            ) |
+            static_cast<uint32_t>(color);
+
+        lcdDmaTxBuffer[x] =
+            packed;
+
+        lcdDmaTxBuffer[
+            GAME_WIDTH + x
+        ] = packed;
+    }
+}
+
+static void dmacInitForRspi0Tx()
+{
+    SYSTEM.PRCR.WORD = 0xA502;
+    SYSTEM.MSTPCRA.BIT.MSTPA28 = 0;
+    SYSTEM.PRCR.WORD = 0xA500;
+
+    DMAC0.DMCNT.BIT.DTE = 0;
+
+    // SPTI0 = vector 40
+    ICU.DMRSR0 =
+        RSPI0_SPTI_VECTOR;
+
+    // Source increment / Destination fixed
+    DMAC0.DMAMD.WORD = 0;
+    DMAC0.DMAMD.BIT.SM = 2;
+    DMAC0.DMAMD.BIT.DM = 0;
+
+    // Normal transfer / 32bit / peripheral request
+    DMAC0.DMTMD.WORD = 0;
+    DMAC0.DMTMD.BIT.MD = 0;
+    DMAC0.DMTMD.BIT.SZ = 2;
+    DMAC0.DMTMD.BIT.DCTG = 1;
+
+    DMAC0.DMCSL.BYTE = 0;
+    DMAC0.DMINT.BYTE = 0;
+
+    DMAC0.DMDAR =
+        const_cast<unsigned long*>(
+            &RSPI0.SPDR.LONG
+        );
+
+    DMAC.DMAST.BIT.DMST = 1;
+}
+
+static void rspiDmaWrite32(
+    uint32_t* data,
+    int count)
+{
+    if (count <= 0) {
+        return;
+    }
+
+    DMAC0.DMCNT.BIT.DTE = 0;
+
+    // CPUへのSPTI割り込みは不要
+    IEN(RSPI0, SPTI0) = 0;
+    IR(RSPI0, SPTI0) = 0;
+
+    if (count == 1) {
+        RSPI0.SPDR.LONG =
+            data[0];
+        return;
+    }
+
+    DMAC0.DMSAR =
+        &data[1];
+
+    DMAC0.DMCRA =
+        static_cast<unsigned long>(
+            count - 1
+        );
+
+    // 先頭wordだけCPUで投入
+    RSPI0.SPDR.LONG =
+        data[0];
+
+    // 残りをSPTI0起動のDMACへ
+    DMAC0.DMCNT.BIT.DTE = 1;
+
+    while (
+        DMAC0.DMCNT.BIT.DTE != 0
+    ) {
+    }
+
+    IR(RSPI0, SPTI0) = 0;
+}
+
+
 static void rspiBeginWriteOnly32()
 {
     RSPI0.SPCR.BIT.SPE = 0;
@@ -252,6 +369,8 @@ void lcdInit()
     SPI.setClockDivider(SPI_CLOCK_DIV2);
     SPI.setBitOrder(MSBFIRST);
     SPI.setDataMode(SPI_MODE0);
+
+    dmacInitForRspi0Tx();
 
     tftInit();
 }

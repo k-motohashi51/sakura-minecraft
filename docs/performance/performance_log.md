@@ -176,6 +176,7 @@ Y face early culling
 | LCD RGB332→RGB565 packed LUT | 58ms -> 58ms（実測差なし） | 不採用 |
 | LCD 論理走査線の偶奇交互更新 | L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26 | 採用 |
 | LCD interlaced regionまとめ | 1-row 31ms / 2-row 30ms / 4-row 30ms | 2-row以上の効果小 |
+| LCD RSPI DMAC同期転送 | L 31ms -> 31ms（実測差なし） | 基盤として採用 |
 
 ## 補助計測
 
