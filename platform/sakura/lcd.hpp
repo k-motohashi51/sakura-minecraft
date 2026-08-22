@@ -2,6 +2,18 @@
 
 #include "../../include/color8.hpp"
 
+enum class LcdUpdateMode
+{
+    Full,
+    Interlaced
+};
+
+void lcdSetUpdateMode(
+    LcdUpdateMode mode
+);
+
+LcdUpdateMode lcdGetUpdateMode();
+
 // LCD / SPI初期化
 void lcdInit();
 

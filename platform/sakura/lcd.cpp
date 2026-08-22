@@ -8,6 +8,7 @@
 #define TFT_DC    9
 #define TFT_RST   8
 
+
 static constexpr uint16_t
 RSPI_SPB_MASK = 0x0F00u;
 
@@ -43,6 +44,13 @@ lcdDmaTxBuffer[2][LCD_DMA_WORD_COUNT];
 
 static bool lcdDmaAvailable = true;
 
+static LcdUpdateMode lcdUpdateMode =
+    LcdUpdateMode::Full;
+
+static int lcdFieldParity = 0;
+
+static bool
+lcdInterlacedNeedsFullRefresh = true;
 
 static void buildLcdDmaLogicalRow2x(
     uint32_t* dst,
@@ -606,19 +614,19 @@ static bool lcdFinishLogicalRow2x()
         idleReached;
 }
 
-void lcdPresentFramebuffer2x(
+static void lcdPresentFramebufferInterlaced2x(
     const Color8* framebuffer)
 {
-    static bool firstFrame = true;
-    static int fieldParity = 0;
-
-    // 起動直後だけ全画面を描く
-    if (firstFrame) {
+    if (lcdInterlacedNeedsFullRefresh) {
         lcdPresentFramebufferFull2x(
             framebuffer
         );
 
-        firstFrame = false;
+        lcdInterlacedNeedsFullRefresh =
+            false;
+
+        lcdFieldParity = 0;
+
         return;
     }
 
@@ -632,7 +640,7 @@ void lcdPresentFramebuffer2x(
     }
 
     int currentY =
-        fieldParity;
+        lcdFieldParity;
 
     int currentBuffer = 0;
     int nextBuffer = 1;
@@ -722,5 +730,55 @@ void lcdPresentFramebuffer2x(
         return;
     }
 
-    fieldParity ^= 1;
+    lcdFieldParity ^= 1;
+}
+
+
+void lcdPresentFramebuffer2x(
+    const Color8* framebuffer)
+{
+    if (lcdUpdateMode ==
+        LcdUpdateMode::Full) {
+
+        lcdPresentFramebufferFull2x(
+            framebuffer
+        );
+
+        return;
+    }
+
+    lcdPresentFramebufferInterlaced2x(
+        framebuffer
+    );
+}
+
+void lcdSetUpdateMode(
+    LcdUpdateMode mode)
+{
+    if (lcdUpdateMode == mode) {
+        return;
+    }
+
+    lcdUpdateMode = mode;
+
+    switch (mode) {
+
+    case LcdUpdateMode::Full:
+        // Fullではparityは使用しない。
+        break;
+
+    case LcdUpdateMode::Interlaced:
+        // Fullから戻った直後は
+        // LCD全体を現在のframebufferで同期してから
+        // 偶奇更新を開始する。
+        lcdFieldParity = 0;
+        lcdInterlacedNeedsFullRefresh =
+            true;
+        break;
+    }
+}
+
+LcdUpdateMode lcdGetUpdateMode()
+{
+    return lcdUpdateMode;
 }
