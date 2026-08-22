@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include <cstdio>
 
 #include "runtime_ui.hpp"
@@ -11,10 +12,90 @@
 #include "render_settings.hpp"
 
 
-static constexpr int RUNTIME_UI_ITEM_COUNT = 4;
-
 static constexpr uint8_t
 RUNTIME_UI_PERFORMANCE_WARMUP_FRAMES = 2;
+
+static constexpr uint32_t
+RUNTIME_UI_REPEAT_INITIAL_MS = 350;
+
+static constexpr uint32_t
+RUNTIME_UI_REPEAT_INTERVAL_MS = 120;
+
+
+static bool timeReached(
+    uint32_t nowMs,
+    uint32_t targetMs)
+{
+    return static_cast<int32_t>(nowMs - targetMs) >= 0;
+}
+
+
+static RuntimeSettingItem changeSettingItem(
+    RuntimeSettingItem item,
+    int direction)
+{
+    const int count =
+        static_cast<int>(RuntimeSettingItem::Count);
+
+    int value = static_cast<int>(item) + direction;
+
+    if (value < 0) {
+        value = count - 1;
+    }
+
+    if (value >= count) {
+        value = 0;
+    }
+
+    return static_cast<RuntimeSettingItem>(value);
+}
+
+
+static bool settingAllowsHorizontalRepeat(
+    RuntimeSettingItem item)
+{
+    return
+        item == RuntimeSettingItem::Hud ||
+        item == RuntimeSettingItem::RenderDistance;
+}
+
+
+static bool updateRepeat(
+    int direction,
+    bool initialPressed,
+    int8_t& repeatDirection,
+    uint32_t& repeatAtMs,
+    uint32_t nowMs)
+{
+    if (direction == 0) {
+        repeatDirection = 0;
+        repeatAtMs = 0;
+        return false;
+    }
+
+    if (initialPressed) {
+        repeatDirection =
+            static_cast<int8_t>(direction);
+
+        repeatAtMs =
+            nowMs + RUNTIME_UI_REPEAT_INITIAL_MS;
+
+        return true;
+    }
+
+    if (repeatDirection != direction) {
+        return false;
+    }
+
+    if (!timeReached(nowMs, repeatAtMs)) {
+        return false;
+    }
+
+    repeatAtMs =
+        nowMs + RUNTIME_UI_REPEAT_INTERVAL_MS;
+
+    return true;
+}
 
 
 void runtimeUiStartPerformanceWarmup(
@@ -301,7 +382,7 @@ static void changeSelectedSetting(
     int direction)
 {
     switch (state.selectedItem) {
-    case 0:
+    case RuntimeSettingItem::Lcd:
         if (lcdGetUpdateMode() == LcdUpdateMode::Full) {
             lcdSetUpdateMode(LcdUpdateMode::Interlaced);
         } else {
@@ -309,19 +390,22 @@ static void changeSelectedSetting(
         }
         break;
 
-    case 1:
+    case RuntimeSettingItem::Hud:
         state.hudView = changeHudView(state.hudView, direction);
         break;
 
-    case 2:
+    case RuntimeSettingItem::RenderDistance:
         setRenderDistanceChunks(
             game.renderSettings,
             game.renderSettings.renderDistanceChunks + direction
         );
         break;
 
-    case 3:
+    case RuntimeSettingItem::Benchmark:
         setBenchmarkMode(game, !game.debug.benchmarkMode);
+        break;
+
+    case RuntimeSettingItem::Count:
         break;
     }
 }
@@ -331,6 +415,8 @@ bool runtimeUiUpdate(
     GameState& game,
     const GamepadState& input)
 {
+    const uint32_t nowMs = millis();
+
     const bool openNow = input.openSettings;
     const bool upNow = input.moveY > 0.5f;
     const bool downNow = input.moveY < -0.5f;
@@ -361,12 +447,25 @@ bool runtimeUiUpdate(
         }
 
         state.settingsOpen = true;
-        state.selectedItem = 0;
+        state.selectedItem = RuntimeSettingItem::Lcd;
+
+        state.verticalRepeatDirection = 0;
+        state.verticalRepeatAtMs = 0;
+
+        state.horizontalRepeatDirection = 0;
+        state.horizontalRepeatAtMs = 0;
+
         return true;
     }
 
     if (openPressed || cancelPressed) {
         state.settingsOpen = false;
+
+        state.verticalRepeatDirection = 0;
+        state.verticalRepeatAtMs = 0;
+
+        state.horizontalRepeatDirection = 0;
+        state.horizontalRepeatAtMs = 0;
 
         runtimeUiStartPerformanceWarmup(
             state
@@ -375,26 +474,89 @@ bool runtimeUiUpdate(
         return true;
     }
 
-    if (upPressed) {
-        --state.selectedItem;
-        if (state.selectedItem < 0) {
-            state.selectedItem = RUNTIME_UI_ITEM_COUNT - 1;
+    int verticalDirection = 0;
+    bool verticalInitialPressed = false;
+
+    if (upNow) {
+        verticalDirection = -1;
+        verticalInitialPressed = upPressed;
+    } else if (downNow) {
+        verticalDirection = 1;
+        verticalInitialPressed = downPressed;
+    }
+
+    if (updateRepeat(
+            verticalDirection,
+            verticalInitialPressed,
+            state.verticalRepeatDirection,
+            state.verticalRepeatAtMs,
+            nowMs
+        )) {
+        state.selectedItem = changeSettingItem(
+            state.selectedItem,
+            verticalDirection
+        );
+
+        state.horizontalRepeatDirection = 0;
+        state.horizontalRepeatAtMs = 0;
+    }
+
+    int horizontalDirection = 0;
+    bool horizontalInitialPressed = false;
+
+    if (leftNow) {
+        horizontalDirection = -1;
+        horizontalInitialPressed = leftPressed;
+    } else if (rightNow) {
+        horizontalDirection = 1;
+        horizontalInitialPressed = rightPressed;
+    }
+
+    if (horizontalDirection == 0) {
+        state.horizontalRepeatDirection = 0;
+        state.horizontalRepeatAtMs = 0;
+    }
+
+    if (horizontalInitialPressed) {
+        changeSelectedSetting(
+            state,
+            game,
+            horizontalDirection
+        );
+
+        if (settingAllowsHorizontalRepeat(state.selectedItem)) {
+            state.horizontalRepeatDirection =
+                static_cast<int8_t>(horizontalDirection);
+
+            state.horizontalRepeatAtMs =
+                nowMs + RUNTIME_UI_REPEAT_INITIAL_MS;
+        } else {
+            state.horizontalRepeatDirection = 0;
+            state.horizontalRepeatAtMs = 0;
         }
+    } else if (
+        settingAllowsHorizontalRepeat(state.selectedItem) &&
+        updateRepeat(
+            horizontalDirection,
+            false,
+            state.horizontalRepeatDirection,
+            state.horizontalRepeatAtMs,
+            nowMs
+        )
+    ) {
+        changeSelectedSetting(
+            state,
+            game,
+            horizontalDirection
+        );
     }
 
-    if (downPressed) {
-        ++state.selectedItem;
-        if (state.selectedItem >= RUNTIME_UI_ITEM_COUNT) {
-            state.selectedItem = 0;
-        }
-    }
-
-    if (leftPressed) {
-        changeSelectedSetting(state, game, -1);
-    }
-
-    if (rightPressed || confirmPressed) {
-        changeSelectedSetting(state, game, 1);
+    if (confirmPressed) {
+        changeSelectedSetting(
+            state,
+            game,
+            1
+        );
     }
 
     return true;
@@ -421,7 +583,9 @@ static void renderSettings(
         line,
         sizeof(line),
         "%c LCD:%s",
-        state.selectedItem == 0 ? '>' : ' ',
+        state.selectedItem == RuntimeSettingItem::Lcd
+            ? '>'
+            : ' ',
         lcdGetUpdateMode() == LcdUpdateMode::Full
             ? "FULL"
             : "INTERLACE"
@@ -431,14 +595,18 @@ static void renderSettings(
         2,
         18,
         line,
-        state.selectedItem == 0 ? COLOR8_YELLOW : COLOR8_WHITE
+        state.selectedItem == RuntimeSettingItem::Lcd
+            ? COLOR8_YELLOW
+            : COLOR8_WHITE
     );
 
     std::snprintf(
         line,
         sizeof(line),
         "%c HUD:%s",
-        state.selectedItem == 1 ? '>' : ' ',
+        state.selectedItem == RuntimeSettingItem::Hud
+            ? '>'
+            : ' ',
         runtimeHudViewText(state.hudView)
     );
     drawText(
@@ -446,14 +614,18 @@ static void renderSettings(
         2,
         30,
         line,
-        state.selectedItem == 1 ? COLOR8_YELLOW : COLOR8_WHITE
+        state.selectedItem == RuntimeSettingItem::Hud
+            ? COLOR8_YELLOW
+            : COLOR8_WHITE
     );
 
     std::snprintf(
         line,
         sizeof(line),
         "%c RD:%d",
-        state.selectedItem == 2 ? '>' : ' ',
+        state.selectedItem == RuntimeSettingItem::RenderDistance
+            ? '>'
+            : ' ',
         game.renderSettings.renderDistanceChunks
     );
     drawText(
@@ -461,14 +633,18 @@ static void renderSettings(
         2,
         42,
         line,
-        state.selectedItem == 2 ? COLOR8_YELLOW : COLOR8_WHITE
+        state.selectedItem == RuntimeSettingItem::RenderDistance
+            ? COLOR8_YELLOW
+            : COLOR8_WHITE
     );
 
     std::snprintf(
         line,
         sizeof(line),
         "%c BENCH:%s",
-        state.selectedItem == 3 ? '>' : ' ',
+        state.selectedItem == RuntimeSettingItem::Benchmark
+            ? '>'
+            : ' ',
         game.debug.benchmarkMode ? "ON" : "OFF"
     );
     drawText(
@@ -476,7 +652,9 @@ static void renderSettings(
         2,
         54,
         line,
-        state.selectedItem == 3 ? COLOR8_YELLOW : COLOR8_WHITE
+        state.selectedItem == RuntimeSettingItem::Benchmark
+            ? COLOR8_YELLOW
+            : COLOR8_WHITE
     );
 
     drawText(framebuffer, 2, 78, "L/R OR A:CHANGE", COLOR8_WHITE);

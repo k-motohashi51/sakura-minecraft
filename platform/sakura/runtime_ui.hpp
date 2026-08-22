@@ -15,6 +15,16 @@ enum class RuntimeHudView : uint8_t
 };
 
 
+enum class RuntimeSettingItem : uint8_t
+{
+    Lcd,
+    Hud,
+    RenderDistance,
+    Benchmark,
+    Count
+};
+
+
 struct RuntimeUiPerformanceMetrics
 {
     bool valid = false;
@@ -30,9 +40,16 @@ struct RuntimeUiState
 {
     bool settingsOpen = false;
 
-    int selectedItem = 0;
+    RuntimeSettingItem selectedItem =
+        RuntimeSettingItem::Lcd;
 
     uint8_t performanceWarmupFrames = 0;
+
+    int8_t verticalRepeatDirection = 0;
+    uint32_t verticalRepeatAtMs = 0;
+
+    int8_t horizontalRepeatDirection = 0;
+    uint32_t horizontalRepeatAtMs = 0;
 
     RuntimeHudView hudView =
         RuntimeHudView::All;
