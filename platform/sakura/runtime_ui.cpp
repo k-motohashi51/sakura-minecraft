@@ -292,7 +292,7 @@ bool runtimeUiUpdate(
     GameState& game,
     const GamepadState& input)
 {
-    const bool openNow = input.toggleBenchmark;
+    const bool openNow = input.openSettings;
     const bool upNow = input.moveY > 0.5f;
     const bool downNow = input.moveY < -0.5f;
     const bool leftNow = input.moveX < -0.5f;

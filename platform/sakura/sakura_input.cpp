@@ -29,7 +29,7 @@ EDGE_BUTTON_MASK =
     INPUT_BRIDGE_BUTTON_BREAK |
     INPUT_BRIDGE_BUTTON_RD_DOWN |
     INPUT_BRIDGE_BUTTON_RD_UP |
-    INPUT_BRIDGE_BUTTON_BENCHMARK;
+    INPUT_BRIDGE_BUTTON_SETTINGS;
 
 
 static float decodeAxis(
@@ -119,9 +119,9 @@ static void decodePacket(
         (buttons &
          INPUT_BRIDGE_BUTTON_RD_UP) != 0;
 
-    remoteInput.toggleBenchmark =
+    remoteInput.openSettings =
         (buttons &
-         INPUT_BRIDGE_BUTTON_BENCHMARK) != 0;
+         INPUT_BRIDGE_BUTTON_SETTINGS) != 0;
 
 
     lastPacketMs =
@@ -255,9 +255,9 @@ GamepadState readSakuraInput()
     }
 
     if (pressed &
-        INPUT_BRIDGE_BUTTON_BENCHMARK) {
+        INPUT_BRIDGE_BUTTON_SETTINGS) {
 
-        input.toggleBenchmark = true;
+        input.openSettings = true;
     }
 
 

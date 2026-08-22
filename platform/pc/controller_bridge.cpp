@@ -298,9 +298,9 @@ int main(
                 INPUT_BRIDGE_BUTTON_RD_UP;
         }
 
-        if (input.toggleBenchmark) {
+        if (input.openSettings) {
             buttons |=
-                INPUT_BRIDGE_BUTTON_BENCHMARK;
+                INPUT_BRIDGE_BUTTON_SETTINGS;
         }
 
         packet[6] =

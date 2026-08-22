@@ -23,5 +23,5 @@ struct GamepadState
     bool renderDistanceDown = false;
     bool renderDistanceUp = false;
 
-    bool toggleBenchmark = false;
+    bool openSettings = false;
 };

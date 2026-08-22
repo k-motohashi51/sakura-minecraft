@@ -6,7 +6,7 @@ constexpr uint8_t INPUT_BRIDGE_MAGIC =
     0xA5u;
 
 constexpr uint8_t INPUT_BRIDGE_VERSION =
-    0x02u;
+    0x03u;
 
 constexpr uint8_t INPUT_BRIDGE_PACKET_SIZE =
     9u;
@@ -37,7 +37,7 @@ constexpr uint16_t INPUT_BRIDGE_BUTTON_RD_DOWN =
 constexpr uint16_t INPUT_BRIDGE_BUTTON_RD_UP =
     1u << 7;
 
-constexpr uint16_t INPUT_BRIDGE_BUTTON_BENCHMARK =
+constexpr uint16_t INPUT_BRIDGE_BUTTON_SETTINGS =
     1u << 8;
 
 
