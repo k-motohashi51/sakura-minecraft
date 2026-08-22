@@ -4,17 +4,17 @@
 
 - 対象: **GR-SAKURA (RX63N) + ILI9341 320x240**
 - フレームバッファ: **160x120 Color8 (RGB332), LCDへ2倍表示**
-- 最新 LCD 転送: **30 ms**
+- 最新 LCD 転送: **29 ms**
 - 最新採用 Renderer: **RD0 2 / RD1 4 / RD2 6 ms**
 - 最新採用 RD1 回転時: **3-6 ms**
 
 ## サマリー
 
-- LCD: **351 -> 30 ms**（91.5%削減、約11.70倍）
+- LCD: **351 -> 29 ms**（91.7%削減、約12.10倍）
 - Renderer RD1: **21 -> 4 ms**（81.0%削減）
 - Renderer RD2: **41 -> 6 ms**（85.4%削減）
 - RD1回転時: **12-27 -> 3-6 ms**
-- 現在の概算 R+L: RD0 **32 ms (31.2 fps)** / RD1 **34 ms (29.4 fps)** / RD2 **36 ms (27.8 fps)**
+- 現在の概算 R+L: RD0 **31 ms (32.3 fps)** / RD1 **33 ms (30.3 fps)** / RD2 **35 ms (28.6 fps)**
 
 ## LCD転送
 
@@ -27,6 +27,7 @@
 | RSPI 24MHz / 32bit TX pipeline | 58 | 採用 |
 | RSPI 24MHz / 32bit interlaced logical rows | 31 | 採用 |
 | RSPI 24MHz / 32bit interlaced + DMAC ping-pong | 30 | 採用 |
+| RSPI 24MHz / 32bit DMAC async interlaced | 29 | 採用 |
 
 ```text
 351 ms  ████████████████████████████  SPI 6MHz / 8bit
@@ -36,9 +37,10 @@
  58 ms  █████  RSPI 24MHz / 32bit TX pipeline
  31 ms  ██  RSPI 24MHz / 32bit interlaced logical rows
  30 ms  ██  RSPI 24MHz / 32bit interlaced + DMAC ping-pong
+ 29 ms  ██  RSPI 24MHz / 32bit DMAC async interlaced
 ```
 
-24MHz・320x240・RGB565 の全画面ビット転送時間は約 **51.2 ms**。現在は全画面の **50%** を転送するため、理論転送時間は約 **25.6 ms**。実測 30 ms はその約 **85.3%** の線速度相当です。
+24MHz・320x240・RGB565 の全画面ビット転送時間は約 **51.2 ms**。現在は全画面の **50%** を転送するため、理論転送時間は約 **25.6 ms**。実測 29 ms はその約 **88.3%** の線速度相当です。
 
 ## 3D Renderer
 
@@ -181,6 +183,7 @@ Y face early culling
 | LCD RSPI DMAC同期転送 | L 31ms -> 33ms; 表示正常・DMAC転送成立 | 非同期化の基盤として採用 |
 | LCD DMAC ping-pong line buffer | L 33ms -> 30ms; RD0 2 / RD1 4 / RD2 6-7; RD1回転 3-6 | 採用 |
 | LCD DMAC非同期転送 + Render overlap | WAIT RD0 26ms / RD1 24ms / RD2 21ms; R RD0 2 / RD1 5 / RD2 8ms; FPS RD0 33 / RD1 33 / RD2 33; RD1回転 3-7ms | 採用 |
+| LCD DMAC非同期転送 + double framebuffer overlap | LCD 29ms固定; RD0 R2/W26/F29, RD1 R5/W24/F29, RD2 R8/W21/F29; FPS 33。Render時間をほぼLCD転送へ隠蔽 | 採用 |
 
 ## 補助計測
 
@@ -223,3 +226,4 @@ Rendererの追加例:
 - R は gameRender 系の実測時間、L は LCD 転送の実測時間。
 - R+L から算出した FPS は概算で、厳密な FRAME 計測値ではない。
 - 値が変わらなかった最適化も記録し、後から再検討できるように残す。
+- DMAC非同期化後はRとLCDが並列実行されるため、性能評価はR+LCDではなくFRAME実測を使用する。WAITはRender終了後に残ったLCD待ち時間。

@@ -8,9 +8,17 @@
 #include "graphics.hpp"
 
 
-static unsigned long lastRenderUs = 0;
-static unsigned long lastLcdUs = 0;
-static unsigned long lastFrameUs = 0;
+static unsigned long
+lastRenderUs = 0;
+
+static unsigned long
+lastLcdUs = 0;
+
+static unsigned long
+lastWaitUs = 0;
+
+static unsigned long
+lastFrameUs = 0;
 
 static GameState game;
 
@@ -98,7 +106,7 @@ void loop()
     std::snprintf(
         timingText,
         sizeof(timingText),
-        "R:%lums L:%lums",
+        "R:%lu LCD:%lu",
         lastRenderUs / 1000,
         lastLcdUs / 1000
     );
@@ -114,9 +122,11 @@ void loop()
     std::snprintf(
         timingText,
         sizeof(timingText),
-        "FRAME:%lums",
+        "W:%lu F:%lu",
+        lastWaitUs / 1000,
         lastFrameUs / 1000
     );
+
 
     drawText(
         renderFramebuffer,
@@ -127,16 +137,25 @@ void loop()
     );
 
 
-    // 前フレームのLCD転送と今フレームの
-    // 描画を重ね、buffer swap直前でだけ完了を待つ。
-    const unsigned long lcdStartUs =
+    // 前フレームのLCD転送について、
+    // Render終了後に残っていた待ち時間だけ測る
+    const unsigned long waitStartUs =
         micros();
 
     lcdWaitForPresentComplete();
 
+    const unsigned long currentWaitUs =
+        micros() - waitStartUs;
+
+
+    // 今完了したLCD転送の
+    // 実際の総所要時間
+    const unsigned long currentLcdUs =
+        lcdGetLastPresentUs();
+
 
     // 今描き終えたバッファを
-    // LCD表示側へ渡す
+    // 次のLCD表示側へ渡す
     Color8* temp =
         displayFramebuffer;
 
@@ -146,12 +165,12 @@ void loop()
     renderFramebuffer =
         temp;
 
+
+    // 次のLCD転送を開始。
+    // Interlacedならすぐreturnする。
     lcdPresentFramebuffer2x(
         displayFramebuffer
     );
-
-    const unsigned long currentLcdUs =
-        micros() - lcdStartUs;
 
 
     lastRenderUs =
@@ -159,6 +178,9 @@ void loop()
 
     lastLcdUs =
         currentLcdUs;
+
+    lastWaitUs =
+        currentWaitUs;
 
     lastFrameUs =
         micros() - frameStartUs;

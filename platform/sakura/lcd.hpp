@@ -8,6 +8,8 @@ enum class LcdUpdateMode
     Interlaced
 };
 
+unsigned long lcdGetLastPresentUs();
+
 void lcdSetUpdateMode(
     LcdUpdateMode mode
 );

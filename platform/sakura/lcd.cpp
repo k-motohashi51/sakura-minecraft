@@ -8,6 +8,12 @@
 #define TFT_DC    9
 #define TFT_RST   8
 
+static volatile unsigned long
+lcdPresentStartUs = 0;
+
+static volatile unsigned long
+lcdLastPresentUs = 0;
+
 
 static constexpr uint16_t
 RSPI_SPB_MASK = 0x0F00u;
@@ -661,9 +667,15 @@ static void lcdHandleRspi0TransferEnd()
         lcdInterlacedCurrentY + 2;
 
     if (nextY >= GAME_HEIGHT) {
+        lcdLastPresentUs =
+            micros() -
+            lcdPresentStartUs;
+
         lcdFieldParity ^= 1;
 
-        lcdInterlacedFramebuffer = nullptr;
+        lcdInterlacedFramebuffer =
+            nullptr;
+
         lcdInterlacedTransferState =
             LcdInterlacedTransferState::Idle;
 
@@ -715,6 +727,9 @@ static void lcdHandleRspi0TransferEnd()
 static void lcdStartInterlacedTransfer2x(
     const Color8* framebuffer)
 {
+    lcdPresentStartUs =
+        micros();
+
     lcdInterlacedFramebuffer =
         framebuffer;
 
@@ -891,9 +906,16 @@ void lcdPresentFramebuffer2x(
     if (lcdUpdateMode ==
         LcdUpdateMode::Full) {
 
+        lcdPresentStartUs =
+            micros();
+
         lcdPresentFramebufferFull2x(
             framebuffer
         );
+
+        lcdLastPresentUs =
+            micros() -
+            lcdPresentStartUs;
 
         return;
     }
@@ -941,4 +963,10 @@ void lcdSetUpdateMode(
 LcdUpdateMode lcdGetUpdateMode()
 {
     return lcdUpdateMode;
+}
+
+
+unsigned long lcdGetLastPresentUs()
+{
+    return lcdLastPresentUs;
 }
