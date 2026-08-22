@@ -3,7 +3,6 @@
 #include "framebuffer.hpp"
 #include "game.hpp"
 #include "game_hud.hpp"
-#include "debug_hud.hpp"
 #include "lcd.hpp"
 #include "sakura_input.hpp"
 #include "runtime_ui.hpp"
@@ -11,6 +10,9 @@
 
 static RuntimeUiPerformanceMetrics
 performanceMetrics{};
+
+static RuntimeUiState
+runtimeUiState{};
 
 static GameState game;
 
@@ -72,11 +74,20 @@ void loop()
     GamepadState input =
         readSakuraInput();
 
-    gameUpdate(
-        game,
-        input,
-        deltaTime
-    );
+    const bool uiConsumesInput =
+        runtimeUiUpdate(
+            runtimeUiState,
+            game,
+            input
+        );
+
+    if (!uiConsumesInput) {
+        gameUpdate(
+            game,
+            input,
+            deltaTime
+        );
+    }
 
 
     // 3D描画時間
@@ -91,20 +102,16 @@ void loop()
     const unsigned long currentRenderUs =
         micros() - renderStartUs;
 
-    // 通常ゲームHUD。R計測には含めない。
-    renderGameHud(
-        game,
-        renderFramebuffer
-    );
+    if (!runtimeUiState.settingsOpen) {
+        renderGameHud(
+            game,
+            renderFramebuffer
+        );
+    }
 
-    // デバッグHUD。R計測には含めない。
-    renderDebugHud(
+    runtimeUiRender(
+        runtimeUiState,
         game,
-        renderFramebuffer
-    );
-
-    // Performance HUD。R計測には含めない。
-    runtimeUiRenderPerformanceHud(
         renderFramebuffer,
         performanceMetrics
     );

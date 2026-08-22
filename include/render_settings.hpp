@@ -10,6 +10,13 @@ struct RenderSettings
 
 struct GamepadState;
 
+int getMaxRenderDistanceChunks();
+
+void setRenderDistanceChunks(
+    RenderSettings& settings,
+    int value
+);
+
 void updateRenderSettings(
     RenderSettings& settings,
     const GamepadState& input

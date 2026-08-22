@@ -4,6 +4,30 @@
 #include "input.hpp"
 #include "world.hpp"
 
+int getMaxRenderDistanceChunks()
+{
+    return
+        (
+            WORLD_CHUNKS_X > WORLD_CHUNKS_Z
+                ? WORLD_CHUNKS_X
+                : WORLD_CHUNKS_Z
+        ) - 1;
+}
+
+void setRenderDistanceChunks(
+    RenderSettings& settings,
+    int value)
+{
+    settings.renderDistanceChunks =
+        std::max(
+            0,
+            std::min(
+                getMaxRenderDistanceChunks(),
+                value
+            )
+        );
+}
+
 void updateRenderSettings(
     RenderSettings& settings,
     const GamepadState& input)
@@ -22,26 +46,17 @@ void updateRenderSettings(
     settings.increaseHeld =
         input.renderDistanceUp;
 
-    constexpr int MAX_DISTANCE =
-        (
-            WORLD_CHUNKS_X > WORLD_CHUNKS_Z
-                ? WORLD_CHUNKS_X
-                : WORLD_CHUNKS_Z
-        ) - 1;
-
     if (decreasePressed) {
-        settings.renderDistanceChunks =
-            std::max(
-                0,
-                settings.renderDistanceChunks - 1
-            );
+        setRenderDistanceChunks(
+            settings,
+            settings.renderDistanceChunks - 1
+        );
     }
 
     if (increasePressed) {
-        settings.renderDistanceChunks =
-            std::min(
-                MAX_DISTANCE,
-                settings.renderDistanceChunks + 1
-            );
+        setRenderDistanceChunks(
+            settings,
+            settings.renderDistanceChunks + 1
+        );
     }
 }

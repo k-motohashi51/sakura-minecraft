@@ -11,11 +11,9 @@ struct DebugStats
     int fps = 0;
 
     bool benchmarkMode = false;
-    bool benchmarkToggleHeld = false;
 };
 
 struct GameState;
-struct GamepadState;
 
 void updateDebugStats(
     GameState& game,
@@ -27,7 +25,7 @@ void renderDebugHud(
     Color8* framebuffer
 );
 
-void updateDebugControls(
+void setBenchmarkMode(
     GameState& game,
-    const GamepadState& input
+    bool enabled
 );

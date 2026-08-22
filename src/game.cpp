@@ -18,11 +18,6 @@ void gameUpdate(
     const GamepadState& input,
     float deltaTime)
 {
-    updateDebugControls(
-        game,
-        input
-    );
-
     if (!game.debug.benchmarkMode) {
 
         updatePlayer(
