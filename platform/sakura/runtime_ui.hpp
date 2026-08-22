@@ -10,6 +10,7 @@ enum class RuntimeHudView : uint8_t
     All,
     Debug,
     Performance,
+    Memory,
     Off
 };
 

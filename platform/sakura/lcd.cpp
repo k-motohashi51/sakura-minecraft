@@ -1147,3 +1147,11 @@ unsigned long lcdGetLastPresentUs()
 {
     return lcdLastPresentUs;
 }
+
+
+unsigned long lcdGetDmaBufferBytes()
+{
+    return static_cast<unsigned long>(
+        sizeof(lcdDmaTxBuffer)
+    );
+}

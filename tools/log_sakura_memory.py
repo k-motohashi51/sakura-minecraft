@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import csv
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -82,6 +83,52 @@ def read_elf_size(elf_path):
     )
 
 
+def read_elf_layout(elf_path):
+    output = run_command([
+        "rx-elf-nm",
+        "-n",
+        str(elf_path),
+    ])
+
+    symbols = {}
+
+    for line in output.splitlines():
+        match = re.match(
+            r"^([0-9a-fA-F]+)\s+\S\s+(\S+)$",
+            line.strip(),
+        )
+
+        if not match:
+            continue
+
+        symbols[match.group(2)] = int(
+            match.group(1),
+            16,
+        )
+
+    data_start = symbols.get("_data")
+    static_end = symbols.get("_end")
+    user_stack_top = symbols.get("_ustack")
+
+    if (
+        data_start is None or
+        static_end is None or
+        user_stack_top is None or
+        not (
+            data_start <
+            static_end <
+            user_stack_top <=
+            RAM_TOTAL
+        )
+    ):
+        return None, None
+
+    return (
+        static_end - data_start,
+        user_stack_top - static_end,
+    )
+
+
 def main():
     if len(sys.argv) != 2:
         print(
@@ -99,6 +146,9 @@ def main():
 
     text_size, data_size, bss_size = \
         read_elf_size(elf_path)
+
+    static_span, dynamic_headroom = \
+        read_elf_layout(elf_path)
 
     static_ram = (
         data_size +
@@ -138,6 +188,8 @@ def main():
                 "static_ram",
                 "ram_free",
                 "ram_usage_percent",
+                "static_span",
+                "dynamic_headroom",
             ])
 
         writer.writerow([
@@ -152,6 +204,8 @@ def main():
             static_ram,
             ram_free,
             f"{ram_usage_percent:.2f}",
+            static_span if static_span is not None else "",
+            dynamic_headroom if dynamic_headroom is not None else "",
         ])
 
     print(
@@ -162,6 +216,8 @@ def main():
         f" static_ram={static_ram}"
         f" free={ram_free}"
         f" ({ram_usage_percent:.2f}%)"
+        f" static_span={static_span}"
+        f" dynamic_headroom={dynamic_headroom}"
     )
 
     return 0

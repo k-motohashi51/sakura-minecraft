@@ -7,6 +7,7 @@
 #include "graphics.hpp"
 #include "input.hpp"
 #include "lcd.hpp"
+#include "memory_stats.hpp"
 #include "render_settings.hpp"
 
 
@@ -21,6 +22,8 @@ static const char* runtimeHudViewText(RuntimeHudView view)
         return "DEBUG";
     case RuntimeHudView::Performance:
         return "PERF";
+    case RuntimeHudView::Memory:
+        return "MEM";
     case RuntimeHudView::Off:
         return "OFF";
     }
@@ -32,7 +35,7 @@ static RuntimeHudView changeHudView(
     RuntimeHudView view,
     int direction)
 {
-    constexpr int COUNT = 4;
+    constexpr int COUNT = 5;
     int value = static_cast<int>(view) + direction;
 
     if (value < 0) {
@@ -81,6 +84,93 @@ static void renderPerformanceHud(
         2,
         50,
         timingText,
+        COLOR8_WHITE
+    );
+}
+
+static void formatMemoryKiB(
+    char* buffer,
+    size_t bufferSize,
+    const char* label,
+    uint32_t bytes)
+{
+    const unsigned long tenths =
+        (
+            static_cast<unsigned long>(bytes) * 10UL +
+            512UL
+        ) / 1024UL;
+
+    std::snprintf(
+        buffer,
+        bufferSize,
+        "%s:%lu.%luK",
+        label,
+        tenths / 10UL,
+        tenths % 10UL
+    );
+}
+
+static void renderMemoryHud(Color8* framebuffer)
+{
+    const MemoryStats stats = getMemoryStats();
+    char line[32];
+
+    drawText(
+        framebuffer,
+        2,
+        2,
+        "MEMORY",
+        COLOR8_YELLOW
+    );
+
+    formatMemoryKiB(line, sizeof(line), "RAM", stats.ramTotalBytes);
+    drawText(framebuffer, 2, 18, line, COLOR8_WHITE);
+
+    if (stats.linkerLayoutAvailable) {
+        formatMemoryKiB(
+            line,
+            sizeof(line),
+            "STATIC",
+            stats.staticBytes
+        );
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "STATIC:N/A"
+        );
+    }
+
+    drawText(framebuffer, 2, 30, line, COLOR8_WHITE);
+
+    if (stats.linkerLayoutAvailable) {
+        formatMemoryKiB(
+            line,
+            sizeof(line),
+            "GAP",
+            stats.gapBytes
+        );
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "GAP:N/A"
+        );
+    }
+
+    drawText(framebuffer, 2, 42, line, COLOR8_WHITE);
+
+    formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
+    drawText(framebuffer, 2, 54, line, COLOR8_WHITE);
+
+    formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
+    drawText(framebuffer, 2, 66, line, COLOR8_WHITE);
+
+    drawText(
+        framebuffer,
+        2,
+        90,
+        "GAP:STATIC->STACK",
         COLOR8_WHITE
     );
 }
@@ -289,6 +379,9 @@ void runtimeUiRender(
         break;
     case RuntimeHudView::Performance:
         renderPerformanceHud(framebuffer, metrics);
+        break;
+    case RuntimeHudView::Memory:
+        renderMemoryHud(framebuffer);
         break;
     case RuntimeHudView::Off:
         break;

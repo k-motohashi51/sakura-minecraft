@@ -10,6 +10,8 @@ enum class LcdUpdateMode
 
 unsigned long lcdGetLastPresentUs();
 
+unsigned long lcdGetDmaBufferBytes();
+
 void lcdSetUpdateMode(
     LcdUpdateMode mode
 );

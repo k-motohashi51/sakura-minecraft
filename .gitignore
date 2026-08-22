@@ -26,3 +26,6 @@ Thumbs.db
 
 # Eclipse/e2 studio workspace metadata
 .metadata/
+
+# python
+__pycache__/
