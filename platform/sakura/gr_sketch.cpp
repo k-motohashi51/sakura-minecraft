@@ -14,6 +14,12 @@ static unsigned long lastFrameUs = 0;
 
 static GameState game;
 
+static Color8* renderFramebuffer =
+    framebuffer;
+
+static Color8* displayFramebuffer =
+    framebufferBack;
+
 static unsigned long previousMs = 0;
 
 
@@ -79,7 +85,7 @@ void loop()
 
     gameRender(
         game,
-        framebuffer
+        renderFramebuffer
     );
 
     const unsigned long currentRenderUs =
@@ -98,7 +104,7 @@ void loop()
     );
 
     drawText(
-        framebuffer,
+        renderFramebuffer,
         2,
         42,
         timingText,
@@ -113,7 +119,7 @@ void loop()
     );
 
     drawText(
-        framebuffer,
+        renderFramebuffer,
         2,
         50,
         timingText,
@@ -121,12 +127,24 @@ void loop()
     );
 
 
+    // 今描き終えたバッファを
+    // LCD表示側へ渡す
+    Color8* temp =
+        displayFramebuffer;
+
+    displayFramebuffer =
+        renderFramebuffer;
+
+    renderFramebuffer =
+        temp;
+
+
     // LCD転送時間
     const unsigned long lcdStartUs =
         micros();
 
     lcdPresentFramebuffer2x(
-        framebuffer
+        displayFramebuffer
     );
 
     const unsigned long currentLcdUs =

@@ -7,6 +7,10 @@ Color8 framebuffer[
     GAME_WIDTH * GAME_HEIGHT
 ];
 
+Color8 framebufferBack[
+    GAME_WIDTH * GAME_HEIGHT
+];
+
 void drawFramebufferTestPattern()
 {
     clearScreen(

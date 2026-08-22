@@ -11,5 +11,9 @@ extern Color8 framebuffer[
     GAME_WIDTH * GAME_HEIGHT
 ];
 
+extern Color8 framebufferBack[
+    GAME_WIDTH * GAME_HEIGHT
+];
+
 // 動作確認用テストパターン
 void drawFramebufferTestPattern();
