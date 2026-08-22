@@ -121,7 +121,15 @@ void INT_Excep_RSPI0_SPRI0(void){ }
 void INT_Excep_RSPI0_SPTI0(void){ }
 //
 //// RSPI0 SPII0
-void INT_Excep_RSPI0_SPII0(void){ }
+// void INT_Excep_RSPI0_SPII0(void){ }
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+extern void lcdRspi0TransferEndIsr(void);
+
+void INT_Excep_RSPI0_SPII0(void)
+{
+    lcdRspi0TransferEndIsr();
+}
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 //
 //// RSPI1 SPRI1
 void INT_Excep_RSPI1_SPRI1(void){ }

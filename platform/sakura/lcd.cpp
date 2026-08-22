@@ -31,10 +31,23 @@ LCD_DMA_WAIT_LIMIT = 10000000UL;
 static volatile bool
 lcdDmaTransferDone = false;
 
+static volatile bool
+lcdRspiTransferDone = false;
+
 extern "C"
 void lcdDmac0TransferEndIsr()
 {
     lcdDmaTransferDone = true;
+}
+
+extern "C"
+void lcdRspi0TransferEndIsr()
+{
+    lcdRspiTransferDone = true;
+
+    // idle状態のまま再度割り込み続けるのを防ぐ
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
 }
 
 // 160 words × 縦2行
@@ -45,7 +58,7 @@ lcdDmaTxBuffer[2][LCD_DMA_WORD_COUNT];
 static bool lcdDmaAvailable = true;
 
 static LcdUpdateMode lcdUpdateMode =
-    LcdUpdateMode::Full;
+    LcdUpdateMode::Interlaced;
 
 static int lcdFieldParity = 0;
 
@@ -241,8 +254,9 @@ static void rspiBeginWriteOnly32(
     RSPI0.SPCR.BIT.SPTIE =
         startImmediately ? 1 : 0;
 
-    // 最後の転送完了確認用
-    RSPI0.SPCR2.BIT.SPIIE = 1;
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
+    IR(RSPI0, SPII0) = 0;
 
     ICU.IR[39].BIT.IR = 0; // SPRI0
     ICU.IR[40].BIT.IR = 0; // SPTI0
@@ -277,34 +291,48 @@ static inline void rspiWriteNext32(
 
 static bool rspiEndWriteOnly32()
 {
-    // 最後の32bitが完全に出力されるまで待つ
+    // 最後のデータを投入し終わった後で
+    // 初めてRSPI idle割り込みを有効化する
+    lcdRspiTransferDone = false;
+
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
+    IR(RSPI0, SPII0) = 0;
+
+    IPR(RSPI0, SPII0) = 5;
+    IEN(RSPI0, SPII0) = 1;
+    RSPI0.SPCR2.BIT.SPIIE = 1;
+
     unsigned long waitCount =
         LCD_DMA_WAIT_LIMIT;
 
     while (
-        ICU.IR[41].BIT.IR == 0 &&
+        !lcdRspiTransferDone &&
         waitCount > 0
     ) {
         --waitCount;
     }
 
     const bool idleReached =
-        ICU.IR[41].BIT.IR != 0;
+        lcdRspiTransferDone;
 
-    // LED3: RSPI idle待ちでtimeout
     if (!idleReached) {
-        digitalWrite(PIN_LED3, HIGH);
+        digitalWrite(
+            PIN_LED3,
+            HIGH
+        );
     }
 
-    ICU.IR[41].BIT.IR = 0;
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
+    IR(RSPI0, SPII0) = 0;
 
     RSPI0.SPCR.BIT.SPE = 0;
 
-    // 通常のSPI.transfer()用に元へ戻す
+    // 通常のSPI.transfer()用に戻す
     RSPI0.SPCR.BIT.TXMD = 0;
     RSPI0.SPCR.BIT.SPRIE = 1;
     RSPI0.SPCR.BIT.SPTIE = 0;
-    RSPI0.SPCR2.BIT.SPIIE = 0;
 
     RSPI0.SPCMD0.WORD =
         static_cast<uint16_t>(
