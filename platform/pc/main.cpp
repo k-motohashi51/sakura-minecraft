@@ -5,6 +5,8 @@
 
 #include "color8.hpp"
 #include "game.hpp"
+#include "game_hud.hpp"
+#include "debug_hud.hpp"
 #include "sdl_input.hpp"
 #include "benchmark_logger.hpp"
 
@@ -174,6 +176,17 @@ int main()
             static_cast<double>(
                 performanceFrequency
             );
+
+        // HUDはrender benchmarkに含めない。
+        renderGameHud(
+            game,
+            framebuffer
+        );
+
+        renderDebugHud(
+            game,
+            framebuffer
+        );
 
         recordBenchmarkFrame(
             benchmark,

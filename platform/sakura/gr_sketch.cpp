@@ -3,6 +3,8 @@
 
 #include "framebuffer.hpp"
 #include "game.hpp"
+#include "game_hud.hpp"
+#include "debug_hud.hpp"
 #include "lcd.hpp"
 #include "sakura_input.hpp"
 #include "graphics.hpp"
@@ -98,6 +100,18 @@ void loop()
 
     const unsigned long currentRenderUs =
         micros() - renderStartUs;
+
+    // 通常ゲームHUD。R計測には含めない。
+    renderGameHud(
+        game,
+        renderFramebuffer
+    );
+
+    // デバッグHUD。R計測には含めない。
+    renderDebugHud(
+        game,
+        renderFramebuffer
+    );
 
 
     // 1フレーム前の実測値を表示

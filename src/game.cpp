@@ -67,44 +67,10 @@ RenderStats gameRender(
         game.player.pitch
     };
 
-    RenderStats renderStats =
-        renderVoxelWorld(
-            game.world,
-            camera,
-            game.renderSettings,
-            framebuffer
-        );
-
-    int centerX = GAME_WIDTH / 2;
-    int centerY = GAME_HEIGHT / 2;
-
-    Color8 crosshairColor =
-        game.interaction.target.valid
-            ? COLOR8_YELLOW
-            : COLOR8_WHITE;
-
-    drawLine(
-        framebuffer,
-        centerX - 2,
-        centerY,
-        centerX + 2,
-        centerY,
-        crosshairColor
-    );
-
-    drawLine(
-        framebuffer,
-        centerX,
-        centerY - 2,
-        centerX,
-        centerY + 2,
-        crosshairColor
-    );
-
-    renderDebugHud(
-        game,
+    return renderVoxelWorld(
+        game.world,
+        camera,
+        game.renderSettings,
         framebuffer
     );
-
-    return renderStats;
 }

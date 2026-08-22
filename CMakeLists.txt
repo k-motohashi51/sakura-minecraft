@@ -16,6 +16,7 @@ add_library(sakura_core
     src/chunk.cpp
     src/world.cpp
     src/renderer3d.cpp
+    src/game_hud.cpp
     src/debug_hud.cpp
     src/render_settings.cpp
     src/rasterizer.cpp
