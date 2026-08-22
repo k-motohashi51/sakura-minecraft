@@ -16,7 +16,8 @@
     {"stage": "RSPI 24MHz / 32bit TX pipeline", "ms": 58, "status": "採用"},
     {"stage": "RSPI 24MHz / 32bit interlaced logical rows", "ms": 31, "status": "採用", "transfer_ratio": 0.5},
     {"stage": "RSPI 24MHz / 32bit interlaced + DMAC ping-pong", "ms": 30, "status": "採用", "transfer_ratio": 0.5},
-    {"stage": "RSPI 24MHz / 32bit DMAC async interlaced", "ms": 29, "status": "採用", "transfer_ratio": 0.5}
+    {"stage": "RSPI 24MHz / 32bit DMAC async interlaced", "ms": 29, "status": "採用", "transfer_ratio": 0.5},
+    {"stage": "RSPI 24MHz / 32bit DMAC async full", "ms": 57, "status": "採用", "transfer_ratio": 1.0}
   ],
   "renderer": [
     {
@@ -348,6 +349,7 @@
     {"name": "LCD RSPI DMAC同期転送", "result": "L 31ms -> 33ms; 表示正常・DMAC転送成立", "decision": "非同期化の基盤として採用"},
     {"name": "LCD DMAC ping-pong line buffer", "result": "L 33ms -> 30ms; RD0 2 / RD1 4 / RD2 6-7; RD1回転 3-6", "decision": "採用"},
     {"name": "LCD DMAC非同期転送 + Render overlap", "result": "WAIT RD0 26ms / RD1 24ms / RD2 21ms; R RD0 2 / RD1 5 / RD2 8ms; FPS RD0 33 / RD1 33 / RD2 33; RD1回転 3-7ms", "decision": "採用"},
-    {"name": "LCD DMAC非同期転送 + double framebuffer overlap", "result": "LCD 29ms固定; RD0 R2/W26/F29, RD1 R5/W24/F29, RD2 R8/W21/F29; FPS 33。Render時間をほぼLCD転送へ隠蔽", "decision": "採用"}
+    {"name": "LCD DMAC非同期転送 + double framebuffer overlap", "result": "LCD 29ms固定; RD0 R2/W26/F29, RD1 R5/W24/F29, RD2 R8/W21/F29; FPS 33。Render時間をほぼLCD転送へ隠蔽", "decision": "採用"},
+    {"name": "LCD Full DMAC非同期転送 + Render overlap", "result": "LCD 57ms; RD0 R2/W54/F57, RD1 R5/W51/F57, RD2 R7/W48/F57; FPS 17-18", "decision": "採用"}
   ]
 }

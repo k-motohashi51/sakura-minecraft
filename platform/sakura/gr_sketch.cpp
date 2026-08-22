@@ -167,7 +167,7 @@ void loop()
 
 
     // 次のLCD転送を開始。
-    // Interlacedならすぐreturnする。
+    // DMAC利用時はFull / Interlacedともすぐreturnする。
     lcdPresentFramebuffer2x(
         displayFramebuffer
     );

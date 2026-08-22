@@ -25,7 +25,8 @@ void lcdInit();
 
 // RGB332 160x120 framebufferを
 // RGB565へ変換しながら320x240へ2倍拡大。
-// Interlacedは非同期で戻るため、framebufferを再利用する前に
+// Full / InterlacedともDMAC利用時は非同期で戻るため、
+// framebufferを再利用する前に
 // lcdWaitForPresentComplete()で完了を待つ。
 void lcdPresentFramebuffer2x(
     const Color8* framebuffer
