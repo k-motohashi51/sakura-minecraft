@@ -75,6 +75,9 @@ void loop()
         deltaTime = 0.25f;
     }
 
+    const int renderDistanceBefore =
+        game.renderSettings.renderDistanceChunks;
+
     GamepadState input =
         readSakuraInput();
 
@@ -91,6 +94,18 @@ void loop()
             input,
             deltaTime
         );
+    }
+
+    if (
+        game.renderSettings.renderDistanceChunks !=
+        renderDistanceBefore
+    ) {
+        runtimeUiStartPerformanceWarmup(
+            runtimeUiState
+        );
+
+        performanceMetrics.valid =
+            false;
     }
 
 
@@ -156,15 +171,30 @@ void loop()
     );
 
 
-    performanceMetrics.renderUs =
-        currentRenderUs;
-
-    performanceMetrics.lcdUs =
-        currentLcdUs;
-
-    performanceMetrics.waitUs =
-        currentWaitUs;
-
-    performanceMetrics.frameUs =
+    const unsigned long currentFrameUs =
         micros() - frameStartUs;
+
+    if (
+        runtimeUiAcceptPerformanceSample(
+            runtimeUiState
+        )
+    ) {
+        performanceMetrics.renderUs =
+            currentRenderUs;
+
+        performanceMetrics.lcdUs =
+            currentLcdUs;
+
+        performanceMetrics.waitUs =
+            currentWaitUs;
+
+        performanceMetrics.frameUs =
+            currentFrameUs;
+
+        performanceMetrics.valid =
+            true;
+    } else {
+        performanceMetrics.valid =
+            false;
+    }
 }

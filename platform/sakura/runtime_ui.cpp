@@ -13,6 +13,33 @@
 
 static constexpr int RUNTIME_UI_ITEM_COUNT = 4;
 
+static constexpr uint8_t
+RUNTIME_UI_PERFORMANCE_WARMUP_FRAMES = 2;
+
+
+void runtimeUiStartPerformanceWarmup(
+    RuntimeUiState& state)
+{
+    state.performanceWarmupFrames =
+        RUNTIME_UI_PERFORMANCE_WARMUP_FRAMES;
+}
+
+
+bool runtimeUiAcceptPerformanceSample(
+    RuntimeUiState& state)
+{
+    if (state.settingsOpen) {
+        return false;
+    }
+
+    if (state.performanceWarmupFrames > 0) {
+        --state.performanceWarmupFrames;
+        return false;
+    }
+
+    return true;
+}
+
 static const char* runtimeHudViewText(RuntimeHudView view)
 {
     switch (view) {
@@ -53,6 +80,18 @@ static void renderPerformanceHud(
     Color8* framebuffer,
     const RuntimeUiPerformanceMetrics& metrics)
 {
+    if (!metrics.valid) {
+        drawText(
+            framebuffer,
+            2,
+            42,
+            "PERF:WARMUP",
+            COLOR8_YELLOW
+        );
+
+        return;
+    }
+
     char timingText[32];
 
     std::snprintf(
@@ -328,6 +367,11 @@ bool runtimeUiUpdate(
 
     if (openPressed || cancelPressed) {
         state.settingsOpen = false;
+
+        runtimeUiStartPerformanceWarmup(
+            state
+        );
+
         return true;
     }
 

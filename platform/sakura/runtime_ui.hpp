@@ -17,6 +17,8 @@ enum class RuntimeHudView : uint8_t
 
 struct RuntimeUiPerformanceMetrics
 {
+    bool valid = false;
+
     unsigned long renderUs = 0;
     unsigned long lcdUs = 0;
     unsigned long waitUs = 0;
@@ -29,6 +31,8 @@ struct RuntimeUiState
     bool settingsOpen = false;
 
     int selectedItem = 0;
+
+    uint8_t performanceWarmupFrames = 0;
 
     RuntimeHudView hudView =
         RuntimeHudView::All;
@@ -62,4 +66,13 @@ void runtimeUiRender(
     const GameState& game,
     Color8* framebuffer,
     const RuntimeUiPerformanceMetrics& metrics
+);
+
+
+void runtimeUiStartPerformanceWarmup(
+    RuntimeUiState& state
+);
+
+bool runtimeUiAcceptPerformanceSample(
+    RuntimeUiState& state
 );
