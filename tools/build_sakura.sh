@@ -36,36 +36,37 @@ if [[ ! -f "$SETTINGS" ]]; then
 fi
 
 # ----------------------------------------------------------------------
-# e² studio rewrites env-hash in language.settings.xml depending on
-# whether it is launched from GUI or CLI.
-#
-# Preserve the file as it was immediately before this build so that
-# running this script does not leave the Git working tree dirty.
+# Preserve language.settings.xml
 # ----------------------------------------------------------------------
 
-SETTINGS_BACKUP="$(mktemp)"
+SETTINGS_BACKUP="$(mktemp -t sakura-settings)"
+LOG="$(mktemp -t sakura-build)"
+
 cp -p "$SETTINGS" "$SETTINGS_BACKUP"
 
 cleanup() {
-    cp -p "$SETTINGS_BACKUP" "$SETTINGS"
-    rm -f "$SETTINGS_BACKUP"
+    if [[ -f "$SETTINGS_BACKUP" ]]; then
+        cp -p "$SETTINGS_BACKUP" "$SETTINGS"
+        rm -f "$SETTINGS_BACKUP"
+    fi
 }
 
 trap cleanup EXIT
 
-# Remove any previous output so a stale binary cannot be mistaken
-# for the result of this build.
+# Remove stale binary.
 rm -f "$BIN"
 
-echo "=== GR-SAKURA clean build ==="
-echo "Project   : $PROJECT"
-echo "Config    : $CONFIG"
-echo "Workspace : $WORKSPACE"
-echo
+echo "Building GR-SAKURA ($PROJECT/$CONFIG)..."
+
+START=$SECONDS
 
 # ----------------------------------------------------------------------
 # Clean Build
+#
+# Keep e² studio output in a temporary log.
 # ----------------------------------------------------------------------
+
+set +e
 
 "$E2STUDIO" \
     -nosplash \
@@ -73,20 +74,66 @@ echo
     -consolelog \
     -application org.eclipse.cdt.managedbuilder.core.headlessbuild \
     -data "$WORKSPACE" \
-    -cleanBuild "$PROJECT/$CONFIG"
+    -cleanBuild "$PROJECT/$CONFIG" \
+    >"$LOG" 2>&1
+
+BUILD_STATUS=$?
+
+set -e
 
 # ----------------------------------------------------------------------
-# Verify output
+# Check result
 # ----------------------------------------------------------------------
+
+FINAL_RESULT="$(grep 'Build Finished\.' "$LOG" | tail -n 1 || true)"
+
+BUILD_FAILED=0
+
+if [[ $BUILD_STATUS -ne 0 ]]; then
+    BUILD_FAILED=1
+fi
 
 if [[ ! -f "$BIN" ]]; then
+    BUILD_FAILED=1
+fi
+
+if [[ "$FINAL_RESULT" != *"0 errors"* ]]; then
+    BUILD_FAILED=1
+fi
+
+if [[ $BUILD_FAILED -ne 0 ]]; then
     echo
-    echo "ERROR: binary was not generated:" >&2
-    echo "  $BIN" >&2
+    echo "ERROR: GR-SAKURA build failed." >&2
+    echo
+
+    # Show likely relevant error lines.
+    grep -Ein \
+        'error:|fatal:|undefined reference|No such file|not found|make: \*\*\*|Build Failed|Build Finished' \
+        "$LOG" >&2 || true
+
+    echo
+    echo "Full log:"
+    echo "  $LOG"
+
     exit 1
 fi
 
-echo
-echo "=== Build complete ==="
-ls -lh "$BIN"
+# ----------------------------------------------------------------------
+# Success summary
+# ----------------------------------------------------------------------
 
+MEMORY="$(grep '^Memory:' "$LOG" | tail -n 1 || true)"
+SIZE="$(du -h "$BIN" | awk '{print $1}')"
+ELAPSED=$((SECONDS - START))
+
+rm -f "$LOG"
+
+echo
+echo "Build complete"
+echo "  Target: $PROJECT/$CONFIG"
+echo "  Binary: $BIN ($SIZE)"
+echo "  Time  : ${ELAPSED}s"
+
+if [[ -n "$MEMORY" ]]; then
+    echo "  $MEMORY"
+fi
