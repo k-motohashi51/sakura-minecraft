@@ -180,31 +180,45 @@ static void renderMemoryHud(Color8* framebuffer)
 
     drawText(framebuffer, 2, 54, line, COLOR8_WHITE);
 
-    if (
-        stats.linkerLayoutAvailable &&
-        stats.stackPointerAddress != 0
-    ) {
+    if (stats.heapBreakAvailable) {
         formatMemoryKiB(
             line,
             sizeof(line),
-            "SPG",
-            stats.staticToSpBytes
+            "HEAP",
+            stats.heapExtentBytes
         );
     } else {
         std::snprintf(
             line,
             sizeof(line),
-            "SPG:N/A"
+            "HEAP:N/A"
         );
     }
 
     drawText(framebuffer, 2, 66, line, COLOR8_WHITE);
 
-    formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
+    if (stats.heapBreakAvailable) {
+        formatMemoryKiB(
+            line,
+            sizeof(line),
+            "HEAD",
+            stats.headroomNowBytes
+        );
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "HEAD:N/A"
+        );
+    }
+
     drawText(framebuffer, 2, 78, line, COLOR8_WHITE);
 
-    formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
+    formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
     drawText(framebuffer, 2, 90, line, COLOR8_WHITE);
+
+    formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
+    drawText(framebuffer, 2, 102, line, COLOR8_WHITE);
 }
 
 static void changeSelectedSetting(

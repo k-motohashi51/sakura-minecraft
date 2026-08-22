@@ -22,9 +22,16 @@ struct MemoryStats
     // _istack ～ current SP
     uint32_t stackNowBytes = 0;
 
-    // _end ～ current SP
-    // heap位置をまだ考慮していないため「free RAM」ではない。
-    uint32_t staticToSpBytes = 0;
+    bool heapBreakAvailable = false;
+
+    // 現在のprogram break
+    uint32_t heapBreakAddress = 0;
+
+    // _end ～ current program break
+    uint32_t heapExtentBytes = 0;
+
+    // current program break ～ current SP
+    uint32_t headroomNowBytes = 0;
 
     uint32_t framebufferBytes = 0;
     uint32_t lcdDmaBytes = 0;

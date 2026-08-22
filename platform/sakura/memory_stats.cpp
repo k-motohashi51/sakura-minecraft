@@ -18,6 +18,10 @@ extern "C"
     extern char linkerInterruptStackTop
         asm("_istack")
         __attribute__((weak));
+
+    extern void* linkerProgramBreak(int increment)
+        asm("_sbrk")
+        __attribute__((weak));
 }
 
 
@@ -49,6 +53,16 @@ MemoryStats getMemoryStats()
 
     const uintptr_t currentSp =
         readCurrentStackPointer();
+
+    uintptr_t heapBreak = 0;
+
+    if (linkerProgramBreak != nullptr) {
+        void* currentBreak =
+            linkerProgramBreak(0);
+
+        heapBreak =
+            reinterpret_cast<uintptr_t>(currentBreak);
+    }
 
     stats.ramTotalBytes =
         128UL * 1024UL;
@@ -86,9 +100,31 @@ MemoryStats getMemoryStats()
                     stackTop - currentSp
                 );
 
-            stats.staticToSpBytes =
+        }
+
+        const uintptr_t invalidAddress =
+            ~static_cast<uintptr_t>(0);
+
+        if (
+            heapBreak != 0 &&
+            heapBreak != invalidAddress &&
+            heapBreak >= staticEnd &&
+            heapBreak <= currentSp
+        ) {
+            stats.heapBreakAvailable =
+                true;
+
+            stats.heapBreakAddress =
+                static_cast<uint32_t>(heapBreak);
+
+            stats.heapExtentBytes =
                 static_cast<uint32_t>(
-                    currentSp - staticEnd
+                    heapBreak - staticEnd
+                );
+
+            stats.headroomNowBytes =
+                static_cast<uint32_t>(
+                    currentSp - heapBreak
                 );
         }
     }
