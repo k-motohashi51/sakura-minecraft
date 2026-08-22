@@ -342,6 +342,6 @@
     {"name": "LCD RGB332→RGB565 packed LUT", "result": "58ms -> 58ms（実測差なし）", "decision": "不採用"},
     {"name": "LCD 論理走査線の偶奇交互更新", "result": "L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26", "decision": "採用"},
     {"name": "LCD interlaced regionまとめ", "result": "1-row 31ms / 2-row 30ms / 4-row 30ms", "decision": "2-row以上の効果小"},
-    {"name": "LCD RSPI DMAC同期転送", "result": "L 31ms -> 31ms（実測差なし）", "decision": "基盤として採用"}
+    {"name": "LCD RSPI DMAC同期転送", "result": "L 31ms -> 33ms; 表示正常・DMAC転送成立", "decision": "非同期化の基盤として採用"}
   ]
 }

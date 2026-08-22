@@ -24,10 +24,15 @@ static constexpr int
 LCD_DMA_WORD_COUNT =
     GAME_WIDTH * 2;
 
+static constexpr unsigned long
+LCD_DMA_WAIT_LIMIT = 10000000UL;
+
 // 160 words × 縦2行
 // 320 × 4 bytes = 1280 bytes
 static uint32_t
 lcdDmaTxBuffer[LCD_DMA_WORD_COUNT];
+
+static bool lcdDmaAvailable = true;
 
 
 static void buildLcdDmaLogicalRow2x(
@@ -90,24 +95,24 @@ static void dmacInitForRspi0Tx()
     DMAC.DMAST.BIT.DMST = 1;
 }
 
-static void rspiDmaWrite32(
+static bool rspiDmaWrite32(
     uint32_t* data,
     int count)
 {
     if (count <= 0) {
-        return;
+        return true;
     }
 
     DMAC0.DMCNT.BIT.DTE = 0;
 
-    // CPUへのSPTI割り込みは不要
+    // DMACを転送可能にするまでSPTI0を止める
     IEN(RSPI0, SPTI0) = 0;
     IR(RSPI0, SPTI0) = 0;
 
     if (count == 1) {
-        RSPI0.SPDR.LONG =
-            data[0];
-        return;
+        RSPI0.SPCR.BIT.SPE = 1;
+        RSPI0.SPDR.LONG = data[0];
+        return true;
     }
 
     DMAC0.DMSAR =
@@ -118,23 +123,61 @@ static void rspiDmaWrite32(
             count - 1
         );
 
-    // 先頭wordだけCPUで投入
-    RSPI0.SPDR.LONG =
-        data[0];
-
-    // 残りをSPTI0起動のDMACへ
+    // 先頭wordを送る前にDMACを転送可能にする
     DMAC0.DMCNT.BIT.DTE = 1;
 
+    // SPTI0をDMACの起動要求としてICUから通す
+    IEN(RSPI0, SPTI0) = 1;
+    RSPI0.SPCR.BIT.SPE = 1;
+    RSPI0.SPCR.BIT.SPTIE = 1;
+
+    // 最初の送信バッファ空きでDMACを起動する
+    RSPI0.SPDR.LONG = data[0];
+
+    unsigned long waitCount =
+        LCD_DMA_WAIT_LIMIT;
+
     while (
-        DMAC0.DMCNT.BIT.DTE != 0
+        DMAC0.DMCNT.BIT.DTE != 0 &&
+        waitCount > 0
     ) {
+        --waitCount;
     }
 
+    const bool completed =
+        DMAC0.DMCNT.BIT.DTE == 0;
+
+    if (!completed) {
+        const unsigned long remaining =
+            DMAC0.DMCRA & 0xFFFFUL;
+
+        // LED0: DMAC完了待ちでtimeout
+        digitalWrite(PIN_LED0, HIGH);
+
+        // LED1: 1wordもDMAC転送されていない
+        if (remaining ==
+            static_cast<unsigned long>(count - 1)) {
+            digitalWrite(PIN_LED1, HIGH);
+        }
+
+        // LED2: SPTI0要求はICUまで来ている
+        if (IR(RSPI0, SPTI0) != 0) {
+            digitalWrite(PIN_LED2, HIGH);
+        }
+
+        DMAC0.DMCNT.BIT.DTE = 0;
+    }
+
+    RSPI0.SPCR.BIT.SPTIE = 0;
+    IEN(RSPI0, SPTI0) = 0;
     IR(RSPI0, SPTI0) = 0;
+
+    return completed;
 }
 
 
-static void rspiBeginWriteOnly32()
+static void rspiBeginWriteOnly32(
+    bool startImmediately)
 {
     RSPI0.SPCR.BIT.SPE = 0;
 
@@ -152,8 +195,9 @@ static void rspiBeginWriteOnly32()
     // 受信完了は不要
     RSPI0.SPCR.BIT.SPRIE = 0;
 
-    // 送信バッファ空きを使用
-    RSPI0.SPCR.BIT.SPTIE = 1;
+    // DMAC経路ではDMAC設定後に有効化する
+    RSPI0.SPCR.BIT.SPTIE =
+        startImmediately ? 1 : 0;
 
     // 最後の転送完了確認用
     RSPI0.SPCR2.BIT.SPIIE = 1;
@@ -162,7 +206,9 @@ static void rspiBeginWriteOnly32()
     ICU.IR[40].BIT.IR = 0; // SPTI0
     ICU.IR[41].BIT.IR = 0; // SPII0
 
-    RSPI0.SPCR.BIT.SPE = 1;
+    if (startImmediately) {
+        RSPI0.SPCR.BIT.SPE = 1;
+    }
 }
 
 
@@ -187,12 +233,25 @@ static inline void rspiWriteNext32(
 }
 
 
-static void rspiEndWriteOnly32()
+static bool rspiEndWriteOnly32()
 {
     // 最後の32bitが完全に出力されるまで待つ
+    unsigned long waitCount =
+        LCD_DMA_WAIT_LIMIT;
+
     while (
-        ICU.IR[41].BIT.IR == 0
+        ICU.IR[41].BIT.IR == 0 &&
+        waitCount > 0
     ) {
+        --waitCount;
+    }
+
+    const bool idleReached =
+        ICU.IR[41].BIT.IR != 0;
+
+    // LED3: RSPI idle待ちでtimeout
+    if (!idleReached) {
+        digitalWrite(PIN_LED3, HIGH);
     }
 
     ICU.IR[41].BIT.IR = 0;
@@ -217,6 +276,8 @@ static void rspiEndWriteOnly32()
     ICU.IR[41].BIT.IR = 0;
 
     RSPI0.SPCR.BIT.SPE = 1;
+
+    return idleReached;
 }
 
 static void tftCommand(uint8_t command)
@@ -351,6 +412,16 @@ static void tftSetAddressWindow(
 
 void lcdInit()
 {
+    pinMode(PIN_LED0, OUTPUT);
+    pinMode(PIN_LED1, OUTPUT);
+    pinMode(PIN_LED2, OUTPUT);
+    pinMode(PIN_LED3, OUTPUT);
+
+    digitalWrite(PIN_LED0, LOW);
+    digitalWrite(PIN_LED1, LOW);
+    digitalWrite(PIN_LED2, LOW);
+    digitalWrite(PIN_LED3, LOW);
+
     pinMode(TFT_CS, OUTPUT);
     pinMode(TFT_DC, OUTPUT);
     pinMode(TFT_RST, OUTPUT);
@@ -391,7 +462,7 @@ static void lcdPresentFramebufferFull2x(
     digitalWrite(TFT_DC, HIGH);
     digitalWrite(TFT_CS, LOW);
 
-    rspiBeginWriteOnly32();
+    rspiBeginWriteOnly32(true);
 
     bool firstTransfer = true;
 
@@ -442,59 +513,49 @@ static void lcdPresentFramebufferFull2x(
     digitalWrite(TFT_CS, HIGH);
 }
 
-static void lcdPresentLogicalRow2x(
+static bool lcdPresentLogicalRow2x(
     const Color8* framebuffer,
     int y)
 {
     const int lcdY = y * 2;
 
+    const Color8* row =
+        &framebuffer[
+            y * GAME_WIDTH
+        ];
+
+    // DMA送信用320 wordsを作る
+    buildLcdDmaLogicalRow2x(
+        row
+    );
+
     tftSetAddressWindow(
         0,
         static_cast<uint16_t>(lcdY),
         319,
-        static_cast<uint16_t>(lcdY + 1)
+        static_cast<uint16_t>(
+            lcdY + 1
+        )
     );
 
     digitalWrite(TFT_DC, HIGH);
     digitalWrite(TFT_CS, LOW);
 
-    rspiBeginWriteOnly32();
+    rspiBeginWriteOnly32(false);
 
-    bool firstTransfer = true;
+    // ここで初めてDMAC経路を使用
+    const bool dmaCompleted =
+        rspiDmaWrite32(
+            lcdDmaTxBuffer,
+            LCD_DMA_WORD_COUNT
+        );
 
-    const Color8* row =
-        &framebuffer[y * GAME_WIDTH];
-
-    for (int repeatY = 0;
-        repeatY < 2;
-        ++repeatY) {
-
-        for (int x = 0;
-            x < GAME_WIDTH;
-            ++x) {
-
-            const uint16_t color =
-                color8ToRgb565(row[x]);
-
-            const uint32_t packed =
-                (
-                    static_cast<uint32_t>(color)
-                    << 16
-                ) |
-                static_cast<uint32_t>(color);
-
-            rspiWriteNext32(
-                packed,
-                firstTransfer
-            );
-
-            firstTransfer = false;
-        }
-    }
-
-    rspiEndWriteOnly32();
+    const bool idleReached =
+        rspiEndWriteOnly32();
 
     digitalWrite(TFT_CS, HIGH);
+
+    return dmaCompleted && idleReached;
 }
 
 void lcdPresentFramebuffer2x(
@@ -512,14 +573,24 @@ void lcdPresentFramebuffer2x(
         return;
     }
 
+    if (!lcdDmaAvailable) {
+        lcdPresentFramebufferFull2x(
+            framebuffer
+        );
+        return;
+    }
+
     for (int y = fieldParity;
         y < GAME_HEIGHT;
         y += 2) {
 
-        lcdPresentLogicalRow2x(
-            framebuffer,
-            y
-        );
+        if (!lcdPresentLogicalRow2x(
+                framebuffer,
+                y
+            )) {
+            lcdDmaAvailable = false;
+            break;
+        }
     }
 
     fieldParity ^= 1;
