@@ -15,9 +15,22 @@ extern "C"
         asm("_end")
         __attribute__((weak));
 
-    extern char linkerUserStackTop
-        asm("_ustack")
+    extern char linkerInterruptStackTop
+        asm("_istack")
         __attribute__((weak));
+}
+
+
+static inline uintptr_t readCurrentStackPointer()
+{
+    uintptr_t value;
+
+    __asm__ volatile(
+        "mov r0,%0"
+        : "=r"(value)
+    );
+
+    return value;
 }
 
 
@@ -31,8 +44,11 @@ MemoryStats getMemoryStats()
     const uintptr_t staticEnd =
         reinterpret_cast<uintptr_t>(&linkerStaticEnd);
 
-    const uintptr_t userStackTop =
-        reinterpret_cast<uintptr_t>(&linkerUserStackTop);
+    const uintptr_t stackTop =
+        reinterpret_cast<uintptr_t>(&linkerInterruptStackTop);
+
+    const uintptr_t currentSp =
+        readCurrentStackPointer();
 
     stats.ramTotalBytes =
         128UL * 1024UL;
@@ -40,10 +56,10 @@ MemoryStats getMemoryStats()
     if (
         dataStart != 0 &&
         staticEnd != 0 &&
-        userStackTop != 0 &&
+        stackTop != 0 &&
         dataStart < staticEnd &&
-        staticEnd < userStackTop &&
-        userStackTop <= stats.ramTotalBytes
+        staticEnd < stackTop &&
+        stackTop <= stats.ramTotalBytes
     ) {
         stats.linkerLayoutAvailable =
             true;
@@ -53,10 +69,28 @@ MemoryStats getMemoryStats()
                 staticEnd - dataStart
             );
 
-        stats.gapBytes =
+        stats.dynamicSpanBytes =
             static_cast<uint32_t>(
-                userStackTop - staticEnd
+                stackTop - staticEnd
             );
+
+        if (
+            currentSp >= staticEnd &&
+            currentSp <= stackTop
+        ) {
+            stats.stackPointerAddress =
+                static_cast<uint32_t>(currentSp);
+
+            stats.stackNowBytes =
+                static_cast<uint32_t>(
+                    stackTop - currentSp
+                );
+
+            stats.staticToSpBytes =
+                static_cast<uint32_t>(
+                    currentSp - staticEnd
+                );
+        }
     }
 
     stats.framebufferBytes =

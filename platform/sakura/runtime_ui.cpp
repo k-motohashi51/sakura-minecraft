@@ -147,32 +147,64 @@ static void renderMemoryHud(Color8* framebuffer)
         formatMemoryKiB(
             line,
             sizeof(line),
-            "GAP",
-            stats.gapBytes
+            "DYN",
+            stats.dynamicSpanBytes
         );
     } else {
         std::snprintf(
             line,
             sizeof(line),
-            "GAP:N/A"
+            "DYN:N/A"
         );
     }
 
     drawText(framebuffer, 2, 42, line, COLOR8_WHITE);
 
-    formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
+    if (
+        stats.linkerLayoutAvailable &&
+        stats.stackPointerAddress != 0
+    ) {
+        formatMemoryKiB(
+            line,
+            sizeof(line),
+            "STK",
+            stats.stackNowBytes
+        );
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "STK:N/A"
+        );
+    }
+
     drawText(framebuffer, 2, 54, line, COLOR8_WHITE);
 
-    formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
+    if (
+        stats.linkerLayoutAvailable &&
+        stats.stackPointerAddress != 0
+    ) {
+        formatMemoryKiB(
+            line,
+            sizeof(line),
+            "SPG",
+            stats.staticToSpBytes
+        );
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "SPG:N/A"
+        );
+    }
+
     drawText(framebuffer, 2, 66, line, COLOR8_WHITE);
 
-    drawText(
-        framebuffer,
-        2,
-        90,
-        "GAP:STATIC->STACK",
-        COLOR8_WHITE
-    );
+    formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
+    drawText(framebuffer, 2, 78, line, COLOR8_WHITE);
+
+    formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
+    drawText(framebuffer, 2, 90, line, COLOR8_WHITE);
 }
 
 static void changeSelectedSetting(
