@@ -70,6 +70,7 @@ GR-SAKURA 版では内部描画を次の構成にしています。
 │       └── GR-SAKURA 性能測定記録
 │
 ├── tools/
+│   ├── build_sakura.sh
 │   └── memory usage logging など
 │
 ├── benchmark.csv
@@ -142,6 +143,46 @@ C++11 互換を維持しています。
 PC 側の CMake build でも `sakura_core` を C++11 として
 コンパイルすることで、GR-SAKURA で使用できない
 新しい C++ 機能が共有コードへ入ることを早めに検出します。
+
+### Build from terminal (macOS)
+
+e² studio の headless build を使用して、ターミナルから
+GR-SAKURA 用バイナリを生成できます。
+
+必要な環境:
+
+* e² studio
+* GCC for Renesas RX
+* e² studio workspace に `sakura_sketch` project が import 済みであること
+
+`build_sakura.sh` はデフォルトで以下の環境を前提としています。
+
+```text
+e² studio: /Applications/e2studio.app
+workspace: ~/e2_studio/workspace
+```
+
+e² studio GUI と同じ workspace を使用するため、
+ビルド前に e² studio GUI を終了してください。
+
+リポジトリルートから実行します。
+
+```bash
+./tools/build_sakura.sh
+```
+
+e² studio の `ReleaseBin` configuration に対して Clean Build が実行され、
+以下のバイナリが生成されます。
+
+```text
+platform/sakura/ReleaseBin/sakura_sketch.bin
+```
+
+`ReleaseBin/` は Git 管理対象外です。
+
+ビルド後には static RAM 使用量も計測され、
+`memory_usage.csv` に記録されます。
+
 
 ## Controller bridge
 
