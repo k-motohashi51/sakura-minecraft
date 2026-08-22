@@ -30,12 +30,13 @@ LCD_DMA_WAIT_LIMIT = 10000000UL;
 // 160 words × 縦2行
 // 320 × 4 bytes = 1280 bytes
 static uint32_t
-lcdDmaTxBuffer[LCD_DMA_WORD_COUNT];
+lcdDmaTxBuffer[2][LCD_DMA_WORD_COUNT];
 
 static bool lcdDmaAvailable = true;
 
 
 static void buildLcdDmaLogicalRow2x(
+    uint32_t* dst,
     const Color8* row)
 {
     for (int x = 0;
@@ -52,10 +53,10 @@ static void buildLcdDmaLogicalRow2x(
             ) |
             static_cast<uint32_t>(color);
 
-        lcdDmaTxBuffer[x] =
+        dst[x] =
             packed;
 
-        lcdDmaTxBuffer[
+        dst[
             GAME_WIDTH + x
         ] = packed;
     }
@@ -95,45 +96,43 @@ static void dmacInitForRspi0Tx()
     DMAC.DMAST.BIT.DMST = 1;
 }
 
-static bool rspiDmaWrite32(
-    uint32_t* data,
-    int count)
+static void rspiDmaStart32(
+    uint32_t* data)
 {
-    if (count <= 0) {
-        return true;
-    }
-
     DMAC0.DMCNT.BIT.DTE = 0;
 
-    // DMACを転送可能にするまでSPTI0を止める
+    // DMACを転送可能にするまで
+    // SPTI0を止める
     IEN(RSPI0, SPTI0) = 0;
     IR(RSPI0, SPTI0) = 0;
 
-    if (count == 1) {
-        RSPI0.SPCR.BIT.SPE = 1;
-        RSPI0.SPDR.LONG = data[0];
-        return true;
-    }
-
+    // 先頭wordはCPUで送るので、
+    // DMAは2word目から
     DMAC0.DMSAR =
         &data[1];
 
     DMAC0.DMCRA =
         static_cast<unsigned long>(
-            count - 1
+            LCD_DMA_WORD_COUNT - 1
         );
 
-    // 先頭wordを送る前にDMACを転送可能にする
+    // DMAを先に転送可能状態にする
     DMAC0.DMCNT.BIT.DTE = 1;
 
-    // SPTI0をDMACの起動要求としてICUから通す
+    // 現在動作確認できている順番を維持
     IEN(RSPI0, SPTI0) = 1;
+
     RSPI0.SPCR.BIT.SPE = 1;
     RSPI0.SPCR.BIT.SPTIE = 1;
 
-    // 最初の送信バッファ空きでDMACを起動する
-    RSPI0.SPDR.LONG = data[0];
+    // 最初のwordをCPUで投入
+    // 以降はSPTI0を契機にDMACが送る
+    RSPI0.SPDR.LONG =
+        data[0];
+}
 
+static bool rspiDmaWait32()
+{
     unsigned long waitCount =
         LCD_DMA_WAIT_LIMIT;
 
@@ -151,24 +150,37 @@ static bool rspiDmaWrite32(
         const unsigned long remaining =
             DMAC0.DMCRA & 0xFFFFUL;
 
-        // LED0: DMAC完了待ちでtimeout
-        digitalWrite(PIN_LED0, HIGH);
+        // LED0: DMAC完了待ちtimeout
+        digitalWrite(
+            PIN_LED0,
+            HIGH
+        );
 
-        // LED1: 1wordもDMAC転送されていない
+        // LED1: 1wordもDMAされていない
         if (remaining ==
-            static_cast<unsigned long>(count - 1)) {
-            digitalWrite(PIN_LED1, HIGH);
+            static_cast<unsigned long>(
+                LCD_DMA_WORD_COUNT - 1
+            )) {
+
+            digitalWrite(
+                PIN_LED1,
+                HIGH
+            );
         }
 
-        // LED2: SPTI0要求はICUまで来ている
+        // LED2: SPTI0要求あり
         if (IR(RSPI0, SPTI0) != 0) {
-            digitalWrite(PIN_LED2, HIGH);
+            digitalWrite(
+                PIN_LED2,
+                HIGH
+            );
         }
 
         DMAC0.DMCNT.BIT.DTE = 0;
     }
 
     RSPI0.SPCR.BIT.SPTIE = 0;
+
     IEN(RSPI0, SPTI0) = 0;
     IR(RSPI0, SPTI0) = 0;
 
@@ -513,49 +525,63 @@ static void lcdPresentFramebufferFull2x(
     digitalWrite(TFT_CS, HIGH);
 }
 
-static bool lcdPresentLogicalRow2x(
-    const Color8* framebuffer,
+static void lcdStartLogicalRow2x(
+    uint32_t* txBuffer,
     int y)
 {
-    const int lcdY = y * 2;
-
-    const Color8* row =
-        &framebuffer[
-            y * GAME_WIDTH
-        ];
-
-    // DMA送信用320 wordsを作る
-    buildLcdDmaLogicalRow2x(
-        row
-    );
+    const int lcdY =
+        y * 2;
 
     tftSetAddressWindow(
         0,
-        static_cast<uint16_t>(lcdY),
+        static_cast<uint16_t>(
+            lcdY
+        ),
         319,
         static_cast<uint16_t>(
             lcdY + 1
         )
     );
 
-    digitalWrite(TFT_DC, HIGH);
-    digitalWrite(TFT_CS, LOW);
+    digitalWrite(
+        TFT_DC,
+        HIGH
+    );
 
-    rspiBeginWriteOnly32(false);
+    digitalWrite(
+        TFT_CS,
+        LOW
+    );
 
-    // ここで初めてDMAC経路を使用
+    // RSPIを32bit DMAC用に設定。
+    // まだSPEは開始しない。
+    rspiBeginWriteOnly32(
+        false
+    );
+
+    // ここからDMAが走り始める。
+    // この関数は完了を待たず戻る。
+    rspiDmaStart32(
+        txBuffer
+    );
+}
+
+static bool lcdFinishLogicalRow2x()
+{
     const bool dmaCompleted =
-        rspiDmaWrite32(
-            lcdDmaTxBuffer,
-            LCD_DMA_WORD_COUNT
-        );
+        rspiDmaWait32();
 
     const bool idleReached =
         rspiEndWriteOnly32();
 
-    digitalWrite(TFT_CS, HIGH);
+    digitalWrite(
+        TFT_CS,
+        HIGH
+    );
 
-    return dmaCompleted && idleReached;
+    return
+        dmaCompleted &&
+        idleReached;
 }
 
 void lcdPresentFramebuffer2x(
@@ -564,6 +590,7 @@ void lcdPresentFramebuffer2x(
     static bool firstFrame = true;
     static int fieldParity = 0;
 
+    // 起動直後だけ全画面を描く
     if (firstFrame) {
         lcdPresentFramebufferFull2x(
             framebuffer
@@ -573,6 +600,8 @@ void lcdPresentFramebuffer2x(
         return;
     }
 
+    // DMACで問題が起きた場合は
+    // 従来の全画面転送へfallback
     if (!lcdDmaAvailable) {
         lcdPresentFramebufferFull2x(
             framebuffer
@@ -580,17 +609,95 @@ void lcdPresentFramebuffer2x(
         return;
     }
 
-    for (int y = fieldParity;
-        y < GAME_HEIGHT;
-        y += 2) {
+    int currentY =
+        fieldParity;
 
-        if (!lcdPresentLogicalRow2x(
-                framebuffer,
-                y
-            )) {
-            lcdDmaAvailable = false;
+    int currentBuffer = 0;
+    int nextBuffer = 1;
+
+    // 最初に送る行を
+    // buffer 0へ準備
+    buildLcdDmaLogicalRow2x(
+        lcdDmaTxBuffer[
+            currentBuffer
+        ],
+        &framebuffer[
+            currentY *
+            GAME_WIDTH
+        ]
+    );
+
+    bool success = true;
+
+    while (
+        currentY <
+        GAME_HEIGHT
+    ) {
+        // -------------------------
+        // 1. 現在行のDMA開始
+        // -------------------------
+
+        lcdStartLogicalRow2x(
+            lcdDmaTxBuffer[
+                currentBuffer
+            ],
+            currentY
+        );
+
+        const int nextY =
+            currentY + 2;
+
+        // -------------------------
+        // 2. DMAが現在行を
+        //    LCDへ送っている間に、
+        //    CPUで次行を準備
+        // -------------------------
+
+        if (nextY <
+            GAME_HEIGHT) {
+
+            buildLcdDmaLogicalRow2x(
+                lcdDmaTxBuffer[
+                    nextBuffer
+                ],
+                &framebuffer[
+                    nextY *
+                    GAME_WIDTH
+                ]
+            );
+        }
+
+        // -------------------------
+        // 3. 現在行のDMA完了待ち
+        // -------------------------
+
+        if (!lcdFinishLogicalRow2x()) {
+            success = false;
             break;
         }
+
+        // -------------------------
+        // 4. 次の行へ
+        // -------------------------
+
+        currentY =
+            nextY;
+
+        const int temp =
+            currentBuffer;
+
+        currentBuffer =
+            nextBuffer;
+
+        nextBuffer =
+            temp;
+    }
+
+    if (!success) {
+        lcdDmaAvailable =
+            false;
+
+        return;
     }
 
     fieldParity ^= 1;
