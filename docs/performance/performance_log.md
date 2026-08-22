@@ -180,6 +180,7 @@ Y face early culling
 | LCD interlaced regionまとめ | 1-row 31ms / 2-row 30ms / 4-row 30ms | 2-row以上の効果小 |
 | LCD RSPI DMAC同期転送 | L 31ms -> 33ms; 表示正常・DMAC転送成立 | 非同期化の基盤として採用 |
 | LCD DMAC ping-pong line buffer | L 33ms -> 30ms; RD0 2 / RD1 4 / RD2 6-7; RD1回転 3-6 | 採用 |
+| LCD DMAC非同期転送 + Render overlap | WAIT RD0 26ms / RD1 24ms / RD2 21ms; R RD0 2 / RD1 5 / RD2 8ms; FPS RD0 33 / RD1 33 / RD2 33; RD1回転 3-7ms | 採用 |
 
 ## 補助計測
 

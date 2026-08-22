@@ -344,6 +344,7 @@
     {"name": "LCD 論理走査線の偶奇交互更新", "result": "L 58ms -> 31ms; FPS RD0 29 / RD1 28 / RD2 26", "decision": "採用"},
     {"name": "LCD interlaced regionまとめ", "result": "1-row 31ms / 2-row 30ms / 4-row 30ms", "decision": "2-row以上の効果小"},
     {"name": "LCD RSPI DMAC同期転送", "result": "L 31ms -> 33ms; 表示正常・DMAC転送成立", "decision": "非同期化の基盤として採用"},
-    {"name": "LCD DMAC ping-pong line buffer", "result": "L 33ms -> 30ms; RD0 2 / RD1 4 / RD2 6-7; RD1回転 3-6", "decision": "採用"}
+    {"name": "LCD DMAC ping-pong line buffer", "result": "L 33ms -> 30ms; RD0 2 / RD1 4 / RD2 6-7; RD1回転 3-6", "decision": "採用"},
+    {"name": "LCD DMAC非同期転送 + Render overlap", "result": "WAIT RD0 26ms / RD1 24ms / RD2 21ms; R RD0 2 / RD1 5 / RD2 8ms; FPS RD0 33 / RD1 33 / RD2 33; RD1回転 3-7ms", "decision": "採用"}
   ]
 }

@@ -28,26 +28,48 @@ LCD_DMA_WORD_COUNT =
 static constexpr unsigned long
 LCD_DMA_WAIT_LIMIT = 10000000UL;
 
+enum class LcdInterlacedTransferState : uint8_t
+{
+    Idle,
+    DmaTransfer,
+    RspiIdleWait
+};
+
 static volatile bool
 lcdDmaTransferDone = false;
 
 static volatile bool
 lcdRspiTransferDone = false;
 
+static volatile LcdInterlacedTransferState
+lcdInterlacedTransferState =
+    LcdInterlacedTransferState::Idle;
+
+static const Color8* volatile
+lcdInterlacedFramebuffer = nullptr;
+
+static volatile int
+lcdInterlacedCurrentY = 0;
+
+static volatile int
+lcdInterlacedCurrentBuffer = 0;
+
+static volatile int
+lcdInterlacedNextBuffer = 1;
+
+static void lcdHandleDmac0TransferEnd();
+static void lcdHandleRspi0TransferEnd();
+
 extern "C"
 void lcdDmac0TransferEndIsr()
 {
-    lcdDmaTransferDone = true;
+    lcdHandleDmac0TransferEnd();
 }
 
 extern "C"
 void lcdRspi0TransferEndIsr()
 {
-    lcdRspiTransferDone = true;
-
-    // idle状態のまま再度割り込み続けるのを防ぐ
-    RSPI0.SPCR2.BIT.SPIIE = 0;
-    IEN(RSPI0, SPII0) = 0;
+    lcdHandleRspi0TransferEnd();
 }
 
 // 160 words × 縦2行
@@ -60,7 +82,7 @@ static bool lcdDmaAvailable = true;
 static LcdUpdateMode lcdUpdateMode =
     LcdUpdateMode::Interlaced;
 
-static int lcdFieldParity = 0;
+static volatile int lcdFieldParity = 0;
 
 static bool
 lcdInterlacedNeedsFullRefresh = true;
@@ -159,6 +181,9 @@ static void rspiDmaStart32(
     lcdDmaTransferDone = false;
     IR(DMAC, DMAC0I) = 0;
 
+    lcdInterlacedTransferState =
+        LcdInterlacedTransferState::DmaTransfer;
+
     // DMAを先に転送可能状態にする
     DMAC0.DMCNT.BIT.DTE = 1;
 
@@ -174,60 +199,12 @@ static void rspiDmaStart32(
         data[0];
 }
 
-static bool rspiDmaWait32()
+static void rspiDisableDmaRequest32()
 {
-    unsigned long waitCount =
-        LCD_DMA_WAIT_LIMIT;
-
-    while (
-        !lcdDmaTransferDone &&
-        waitCount > 0
-    ) {
-        --waitCount;
-    }
-
-    const bool completed =
-        lcdDmaTransferDone;
-
-    if (!completed) {
-        const unsigned long remaining =
-            DMAC0.DMCRA & 0xFFFFUL;
-
-        // LED0: DMAC完了待ちtimeout
-        digitalWrite(
-            PIN_LED0,
-            HIGH
-        );
-
-        // LED1: 1wordもDMAされていない
-        if (remaining ==
-            static_cast<unsigned long>(
-                LCD_DMA_WORD_COUNT - 1
-            )) {
-
-            digitalWrite(
-                PIN_LED1,
-                HIGH
-            );
-        }
-
-        // LED2: SPTI0要求あり
-        if (IR(RSPI0, SPTI0) != 0) {
-            digitalWrite(
-                PIN_LED2,
-                HIGH
-            );
-        }
-
-        DMAC0.DMCNT.BIT.DTE = 0;
-    }
-
     RSPI0.SPCR.BIT.SPTIE = 0;
 
     IEN(RSPI0, SPTI0) = 0;
     IR(RSPI0, SPTI0) = 0;
-
-    return completed;
 }
 
 
@@ -289,7 +266,7 @@ static inline void rspiWriteNext32(
 }
 
 
-static bool rspiEndWriteOnly32()
+static void rspiArmIdleInterrupt32()
 {
     // 最後のデータを投入し終わった後で
     // 初めてRSPI idle割り込みを有効化する
@@ -302,27 +279,11 @@ static bool rspiEndWriteOnly32()
     IPR(RSPI0, SPII0) = 5;
     IEN(RSPI0, SPII0) = 1;
     RSPI0.SPCR2.BIT.SPIIE = 1;
+}
 
-    unsigned long waitCount =
-        LCD_DMA_WAIT_LIMIT;
 
-    while (
-        !lcdRspiTransferDone &&
-        waitCount > 0
-    ) {
-        --waitCount;
-    }
-
-    const bool idleReached =
-        lcdRspiTransferDone;
-
-    if (!idleReached) {
-        digitalWrite(
-            PIN_LED3,
-            HIGH
-        );
-    }
-
+static void rspiRestoreWriteOnly32()
+{
     RSPI0.SPCR2.BIT.SPIIE = 0;
     IEN(RSPI0, SPII0) = 0;
     IR(RSPI0, SPII0) = 0;
@@ -346,6 +307,34 @@ static bool rspiEndWriteOnly32()
     ICU.IR[41].BIT.IR = 0;
 
     RSPI0.SPCR.BIT.SPE = 1;
+}
+
+
+static bool rspiEndWriteOnly32()
+{
+    rspiArmIdleInterrupt32();
+
+    unsigned long waitCount =
+        LCD_DMA_WAIT_LIMIT;
+
+    while (
+        !lcdRspiTransferDone &&
+        waitCount > 0
+    ) {
+        --waitCount;
+    }
+
+    const bool idleReached =
+        lcdRspiTransferDone;
+
+    if (!idleReached) {
+        digitalWrite(
+            PIN_LED3,
+            HIGH
+        );
+    }
+
+    rspiRestoreWriteOnly32();
 
     return idleReached;
 }
@@ -624,23 +613,144 @@ static void lcdStartLogicalRow2x(
     );
 }
 
-static bool lcdFinishLogicalRow2x()
+static void lcdFinishLogicalRow2x()
 {
-    const bool dmaCompleted =
-        rspiDmaWait32();
-
-    const bool idleReached =
-        rspiEndWriteOnly32();
+    rspiRestoreWriteOnly32();
 
     digitalWrite(
         TFT_CS,
         HIGH
     );
-
-    return
-        dmaCompleted &&
-        idleReached;
 }
+
+
+static void lcdHandleDmac0TransferEnd()
+{
+    lcdDmaTransferDone = true;
+
+    if (lcdInterlacedTransferState !=
+        LcdInterlacedTransferState::DmaTransfer) {
+        return;
+    }
+
+    rspiDisableDmaRequest32();
+
+    lcdInterlacedTransferState =
+        LcdInterlacedTransferState::RspiIdleWait;
+
+    rspiArmIdleInterrupt32();
+}
+
+
+static void lcdHandleRspi0TransferEnd()
+{
+    lcdRspiTransferDone = true;
+
+    // idle状態のまま再度割り込み続けるのを防ぐ
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
+
+    if (lcdInterlacedTransferState !=
+        LcdInterlacedTransferState::RspiIdleWait) {
+        return;
+    }
+
+    lcdFinishLogicalRow2x();
+
+    const int nextY =
+        lcdInterlacedCurrentY + 2;
+
+    if (nextY >= GAME_HEIGHT) {
+        lcdFieldParity ^= 1;
+
+        lcdInterlacedFramebuffer = nullptr;
+        lcdInterlacedTransferState =
+            LcdInterlacedTransferState::Idle;
+
+        return;
+    }
+
+    const int completedBuffer =
+        lcdInterlacedCurrentBuffer;
+
+    lcdInterlacedCurrentBuffer =
+        lcdInterlacedNextBuffer;
+
+    lcdInterlacedNextBuffer =
+        completedBuffer;
+
+    lcdInterlacedCurrentY =
+        nextY;
+
+    // 次行は前の行のDMA中に準備済み。
+    // 先にDMAを起動し、その間にさらに
+    // 次の行をping-pong bufferへ構築する。
+    lcdStartLogicalRow2x(
+        lcdDmaTxBuffer[
+            lcdInterlacedCurrentBuffer
+        ],
+        nextY
+    );
+
+    const int followingY =
+        nextY + 2;
+
+    if (followingY < GAME_HEIGHT) {
+        const Color8* framebuffer =
+            lcdInterlacedFramebuffer;
+
+        buildLcdDmaLogicalRow2x(
+            lcdDmaTxBuffer[
+                lcdInterlacedNextBuffer
+            ],
+            &framebuffer[
+                followingY *
+                GAME_WIDTH
+            ]
+        );
+    }
+}
+
+
+static void lcdStartInterlacedTransfer2x(
+    const Color8* framebuffer)
+{
+    lcdInterlacedFramebuffer =
+        framebuffer;
+
+    lcdInterlacedCurrentY =
+        lcdFieldParity;
+
+    lcdInterlacedCurrentBuffer = 0;
+    lcdInterlacedNextBuffer = 1;
+
+    buildLcdDmaLogicalRow2x(
+        lcdDmaTxBuffer[0],
+        &framebuffer[
+            lcdInterlacedCurrentY *
+            GAME_WIDTH
+        ]
+    );
+
+    const int nextY =
+        lcdInterlacedCurrentY + 2;
+
+    if (nextY < GAME_HEIGHT) {
+        buildLcdDmaLogicalRow2x(
+            lcdDmaTxBuffer[1],
+            &framebuffer[
+                nextY *
+                GAME_WIDTH
+            ]
+        );
+    }
+
+    lcdStartLogicalRow2x(
+        lcdDmaTxBuffer[0],
+        lcdInterlacedCurrentY
+    );
+}
+
 
 static void lcdPresentFramebufferInterlaced2x(
     const Color8* framebuffer)
@@ -667,98 +777,111 @@ static void lcdPresentFramebufferInterlaced2x(
         return;
     }
 
-    int currentY =
-        lcdFieldParity;
+    lcdStartInterlacedTransfer2x(
+        framebuffer
+    );
+}
 
-    int currentBuffer = 0;
-    int nextBuffer = 1;
 
-    // 最初に送る行を
-    // buffer 0へ準備
-    buildLcdDmaLogicalRow2x(
-        lcdDmaTxBuffer[
-            currentBuffer
-        ],
-        &framebuffer[
-            currentY *
-            GAME_WIDTH
-        ]
+static bool lcdAbortInterlacedTransfer()
+{
+    const LcdInterlacedTransferState state =
+        lcdInterlacedTransferState;
+
+    if (state ==
+        LcdInterlacedTransferState::Idle) {
+        return true;
+    }
+
+    const unsigned long remaining =
+        DMAC0.DMCRA & 0xFFFFUL;
+
+    const bool sptiPending =
+        IR(RSPI0, SPTI0) != 0;
+
+    noInterrupts();
+
+    DMAC0.DMCNT.BIT.DTE = 0;
+    rspiDisableDmaRequest32();
+
+    RSPI0.SPCR2.BIT.SPIIE = 0;
+    IEN(RSPI0, SPII0) = 0;
+    IR(RSPI0, SPII0) = 0;
+
+    rspiRestoreWriteOnly32();
+
+    digitalWrite(
+        TFT_CS,
+        HIGH
     );
 
-    bool success = true;
+    lcdInterlacedFramebuffer = nullptr;
+    lcdInterlacedTransferState =
+        LcdInterlacedTransferState::Idle;
 
-    while (
-        currentY <
-        GAME_HEIGHT
-    ) {
-        // -------------------------
-        // 1. 現在行のDMA開始
-        // -------------------------
+    interrupts();
 
-        lcdStartLogicalRow2x(
-            lcdDmaTxBuffer[
-                currentBuffer
-            ],
-            currentY
+    lcdDmaAvailable = false;
+
+    if (state ==
+        LcdInterlacedTransferState::DmaTransfer) {
+
+        // LED0: DMAC完了待ちtimeout
+        digitalWrite(
+            PIN_LED0,
+            HIGH
         );
 
-        const int nextY =
-            currentY + 2;
+        // LED1: 1wordもDMAされていない
+        if (remaining ==
+            static_cast<unsigned long>(
+                LCD_DMA_WORD_COUNT - 1
+            )) {
 
-        // -------------------------
-        // 2. DMAが現在行を
-        //    LCDへ送っている間に、
-        //    CPUで次行を準備
-        // -------------------------
-
-        if (nextY <
-            GAME_HEIGHT) {
-
-            buildLcdDmaLogicalRow2x(
-                lcdDmaTxBuffer[
-                    nextBuffer
-                ],
-                &framebuffer[
-                    nextY *
-                    GAME_WIDTH
-                ]
+            digitalWrite(
+                PIN_LED1,
+                HIGH
             );
         }
 
-        // -------------------------
-        // 3. 現在行のDMA完了待ち
-        // -------------------------
-
-        if (!lcdFinishLogicalRow2x()) {
-            success = false;
-            break;
+        // LED2: SPTI0要求あり
+        if (sptiPending) {
+            digitalWrite(
+                PIN_LED2,
+                HIGH
+            );
         }
-
-        // -------------------------
-        // 4. 次の行へ
-        // -------------------------
-
-        currentY =
-            nextY;
-
-        const int temp =
-            currentBuffer;
-
-        currentBuffer =
-            nextBuffer;
-
-        nextBuffer =
-            temp;
+    } else {
+        // LED3: RSPI idle待ちtimeout
+        digitalWrite(
+            PIN_LED3,
+            HIGH
+        );
     }
 
-    if (!success) {
-        lcdDmaAvailable =
-            false;
+    return false;
+}
 
-        return;
+
+bool lcdWaitForPresentComplete()
+{
+    unsigned long waitCount =
+        LCD_DMA_WAIT_LIMIT;
+
+    while (
+        lcdInterlacedTransferState !=
+            LcdInterlacedTransferState::Idle &&
+        waitCount > 0
+    ) {
+        --waitCount;
     }
 
-    lcdFieldParity ^= 1;
+    if (lcdInterlacedTransferState ==
+        LcdInterlacedTransferState::Idle) {
+        return true;
+    }
+
+    return lcdAbortInterlacedTransfer();
 }
 
 
@@ -775,6 +898,13 @@ void lcdPresentFramebuffer2x(
         return;
     }
 
+    // Interlacedは非同期。多重起動はせず、
+    // 呼び出し側がbufferを再利用する前に完了を待つ。
+    if (lcdInterlacedTransferState !=
+        LcdInterlacedTransferState::Idle) {
+        return;
+    }
+
     lcdPresentFramebufferInterlaced2x(
         framebuffer
     );
@@ -786,6 +916,8 @@ void lcdSetUpdateMode(
     if (lcdUpdateMode == mode) {
         return;
     }
+
+    lcdWaitForPresentComplete();
 
     lcdUpdateMode = mode;
 

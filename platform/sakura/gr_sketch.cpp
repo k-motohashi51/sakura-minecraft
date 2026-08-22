@@ -127,6 +127,14 @@ void loop()
     );
 
 
+    // 前フレームのLCD転送と今フレームの
+    // 描画を重ね、buffer swap直前でだけ完了を待つ。
+    const unsigned long lcdStartUs =
+        micros();
+
+    lcdWaitForPresentComplete();
+
+
     // 今描き終えたバッファを
     // LCD表示側へ渡す
     Color8* temp =
@@ -137,11 +145,6 @@ void loop()
 
     renderFramebuffer =
         temp;
-
-
-    // LCD転送時間
-    const unsigned long lcdStartUs =
-        micros();
 
     lcdPresentFramebuffer2x(
         displayFramebuffer
