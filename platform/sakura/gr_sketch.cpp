@@ -4,6 +4,7 @@
 #include "game.hpp"
 #include "game_hud.hpp"
 #include "lcd.hpp"
+#include "memory_stats.hpp"
 #include "sakura_input.hpp"
 #include "runtime_ui.hpp"
 
@@ -49,6 +50,9 @@ void setup()
         1;
 
     previousMs = millis();
+
+    // setup完了後からstack最大量を監視
+    memoryStatsInitStackHighWater();
 }
 
 

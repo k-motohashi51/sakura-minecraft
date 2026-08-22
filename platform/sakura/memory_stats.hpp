@@ -22,6 +22,11 @@ struct MemoryStats
     // _istack ～ current SP
     uint32_t stackNowBytes = 0;
 
+    // Stack high-water mark
+    bool stackHighWaterAvailable = false;
+    bool stackHighWaterSaturated = false;
+    uint32_t stackMaxBytes = 0;
+
     bool heapBreakAvailable = false;
 
     // 現在のprogram break
@@ -37,5 +42,7 @@ struct MemoryStats
     uint32_t lcdDmaBytes = 0;
 };
 
+
+void memoryStatsInitStackHighWater();
 
 MemoryStats getMemoryStats();

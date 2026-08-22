@@ -124,7 +124,7 @@ static void renderMemoryHud(Color8* framebuffer)
     );
 
     formatMemoryKiB(line, sizeof(line), "RAM", stats.ramTotalBytes);
-    drawText(framebuffer, 2, 18, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 14, line, COLOR8_WHITE);
 
     if (stats.linkerLayoutAvailable) {
         formatMemoryKiB(
@@ -141,7 +141,7 @@ static void renderMemoryHud(Color8* framebuffer)
         );
     }
 
-    drawText(framebuffer, 2, 30, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 26, line, COLOR8_WHITE);
 
     if (stats.linkerLayoutAvailable) {
         formatMemoryKiB(
@@ -158,7 +158,7 @@ static void renderMemoryHud(Color8* framebuffer)
         );
     }
 
-    drawText(framebuffer, 2, 42, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 38, line, COLOR8_WHITE);
 
     if (
         stats.linkerLayoutAvailable &&
@@ -178,7 +178,42 @@ static void renderMemoryHud(Color8* framebuffer)
         );
     }
 
-    drawText(framebuffer, 2, 54, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 50, line, COLOR8_WHITE);
+
+    if (stats.stackHighWaterAvailable) {
+        if (stats.stackHighWaterSaturated) {
+            const unsigned long tenths =
+                (
+                    static_cast<unsigned long>(
+                        stats.stackMaxBytes
+                    ) * 10UL +
+                    512UL
+                ) / 1024UL;
+
+            std::snprintf(
+                line,
+                sizeof(line),
+                "MAX:>=%lu.%luK",
+                tenths / 10UL,
+                tenths % 10UL
+            );
+        } else {
+            formatMemoryKiB(
+                line,
+                sizeof(line),
+                "MAX",
+                stats.stackMaxBytes
+            );
+        }
+    } else {
+        std::snprintf(
+            line,
+            sizeof(line),
+            "MAX:N/A"
+        );
+    }
+
+    drawText(framebuffer, 2, 62, line, COLOR8_WHITE);
 
     if (stats.heapBreakAvailable) {
         formatMemoryKiB(
@@ -195,7 +230,7 @@ static void renderMemoryHud(Color8* framebuffer)
         );
     }
 
-    drawText(framebuffer, 2, 66, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 74, line, COLOR8_WHITE);
 
     if (stats.heapBreakAvailable) {
         formatMemoryKiB(
@@ -212,13 +247,13 @@ static void renderMemoryHud(Color8* framebuffer)
         );
     }
 
-    drawText(framebuffer, 2, 78, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 86, line, COLOR8_WHITE);
 
     formatMemoryKiB(line, sizeof(line), "FB", stats.framebufferBytes);
-    drawText(framebuffer, 2, 90, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 98, line, COLOR8_WHITE);
 
     formatMemoryKiB(line, sizeof(line), "DMA", stats.lcdDmaBytes);
-    drawText(framebuffer, 2, 102, line, COLOR8_WHITE);
+    drawText(framebuffer, 2, 110, line, COLOR8_WHITE);
 }
 
 static void changeSelectedSetting(
