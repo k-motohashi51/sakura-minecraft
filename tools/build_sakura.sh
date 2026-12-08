@@ -36,7 +36,8 @@ echo "Building sakura_sketch/ReleaseBin..."
 if ! "$launcher" -nosplash --launcher.suppressErrors -consolelog \
     -application org.eclipse.cdt.managedbuilder.core.headlessbuild \
     -data "$workspace" -import "$project" "$action" sakura_sketch/ReleaseBin >"$log" 2>&1 ||
-    ! grep -Eq 'Build Finished\.[[:space:]]+0 errors([,[:space:]]|$)' "$log"; then
+    ! awk '/Build (Finished|Failed)\./ { ok = /Build Finished\.[[:space:]]+0 errors([,[:space:]]|$)/ }
+           END { exit !ok }' "$log"; then
     grep -Ei 'error:|fatal:|undefined reference|No such file|Build Failed|Build Finished|not found' "$log" >&2 || true
     exit 1
 fi
