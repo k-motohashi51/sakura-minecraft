@@ -79,37 +79,14 @@ GR-SAKURA 版では内部描画を次の構成にしています。
 
 ## Build - PC
 
-### Requirements
-
-- CMake 3.20+
-- C++ compiler
-- SDL3
-
-### Configure
+CMake、SDL3 と C++ コンパイラを用意し、ルートで実行します。
 
 ```bash
-cmake -S . -B build
+make test
+./build/pc/sakura_pc
 ```
 
-### Build
-
-```bash
-cmake --build build
-```
-
-生成される主なターゲット:
-
-```text
-sakura_pc
-gamepad_test
-controller_bridge
-```
-
-### Run PC version
-
-```bash
-./build/sakura_pc
-```
+`build/pc/` にゲーム本体、`gamepad_test`、`controller_bridge` が生成されます。[セットアップ](docs/setup.md)・[テストと実機確認](docs/testing.md)
 
 ## Build - GR-SAKURA
 
@@ -146,42 +123,7 @@ PC 側の CMake build でも `sakura_core` を C++11 として
 
 ### Build from terminal (macOS)
 
-e² studio の headless build を使用して、ターミナルから
-GR-SAKURA 用バイナリを生成できます。
-
-必要な環境:
-
-* e² studio
-* GCC for Renesas RX
-* e² studio workspace に `sakura_sketch` project が import 済みであること
-
-`build_sakura.sh` はデフォルトで以下の環境を前提としています。
-
-```text
-e² studio: /Applications/e2studio.app
-workspace: ~/e2_studio/workspace
-```
-
-e² studio GUI と同じ workspace を使用するため、
-ビルド前に e² studio GUI を終了してください。
-
-リポジトリルートから実行します。
-
-```bash
-./tools/build_sakura.sh
-```
-
-e² studio の `ReleaseBin` configuration に対して Clean Build が実行され、
-以下のバイナリが生成されます。
-
-```text
-platform/sakura/ReleaseBin/sakura_sketch.bin
-```
-
-`ReleaseBin/` は Git 管理対象外です。
-
-ビルド後には static RAM 使用量も計測され、
-`memory_usage.csv` に記録されます。
+ルートで `make` を実行すると、この checkout の実機用ファームウェアをビルドします。共通の成果物は `build/sketch.bin`、`build/sketch.elf`、`build/sketch.map` です。実機ビルド時の RAM 計測値は `memory_usage.csv` に追記されます。[e² studio の準備とビルド手順](docs/setup.md)
 
 
 ## Controller bridge
@@ -208,7 +150,7 @@ GR-SAKURA
 PC 側で controller bridge を起動します。
 
 ```bash
-./build/controller_bridge /dev/cu.usbmodem...
+./build/pc/controller_bridge /dev/cu.usbmodem...
 ```
 
 通信速度:

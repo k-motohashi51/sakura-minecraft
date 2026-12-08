@@ -72,3 +72,10 @@ target_include_directories(controller_bridge PRIVATE
 target_link_libraries(controller_bridge PRIVATE
     SDL3::SDL3
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(chunk_test tests/chunk_test.cpp)
+    target_link_libraries(chunk_test PRIVATE sakura_core)
+    add_test(NAME chunk_blocks_and_faces COMMAND chunk_test)
+endif()
