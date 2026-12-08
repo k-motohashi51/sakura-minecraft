@@ -6,7 +6,7 @@ macOS に e² studio と GCC for Renesas RX をインストールし、RX ツー
 
 ルートで `make` を実行します。e² studio の実行ファイルを別の場所に置いた場合は `E2STUDIO=/path/to/e2studio make` で指定します。ビルドごとに一時ワークスペースを作り、この checkout の `platform/sakura/` をインポートします。
 
-成果物は `platform/sakura/ReleaseBin/` に生成され、`build/sketch.bin`、`build/sketch.elf`、`build/sketch.map` にも配置されます。station では `./sakura build sakura-minecraft` または Web IDE の Build で同じビルドを実行できます。
+成果物は `platform/sakura/ReleaseBin/` に生成され、`build/sketch.bin`、`build/sketch.elf`、`build/sketch.map` にも配置されます。Web IDE では `sakura-minecraft` を選んで Build を押します。
 
 ## PC 版
 
