@@ -1,14 +1,11 @@
 #include <Arduino.h>
+#include <rx63n/reboot.h>
 
-#include "input_bridge_protocol.hpp"
+#include "usb_input_receiver.hpp"
 #include "sakura_input.hpp"
 
 
-static uint8_t receivePacket[
-    INPUT_BRIDGE_PACKET_SIZE
-];
-
-static uint8_t receiveIndex = 0;
+static UsbInputReceiver usbInput;
 
 static GamepadState remoteInput{};
 
@@ -131,44 +128,20 @@ static void decodePacket(
 
 static void receivePcInput()
 {
+    const uint32_t now = millis();
     while (Serial.available() > 0) {
+        const int value = Serial.read();
+        if (value < 0) break;
 
-        const uint8_t value =
-            static_cast<uint8_t>(
-                Serial.read()
-            );
-
-        if (receiveIndex == 0 &&
-            value != INPUT_BRIDGE_MAGIC) {
-
-            continue;
+        switch (usbInput.receive(static_cast<uint8_t>(value), now)) {
+        case UsbInputReceiver::Event::Gamepad:
+            decodePacket(usbInput.packet());
+            break;
+        case UsbInputReceiver::Event::Reboot:
+            system_reboot(REBOOT_FIRMWARE);
+        case UsbInputReceiver::Event::None:
+            break;
         }
-
-        receivePacket[receiveIndex++] =
-            value;
-
-        if (receiveIndex <
-            INPUT_BRIDGE_PACKET_SIZE) {
-
-            continue;
-        }
-
-        if (
-            receivePacket[1] ==
-                INPUT_BRIDGE_VERSION &&
-            receivePacket[
-                INPUT_BRIDGE_PACKET_SIZE - 1
-            ] ==
-                inputBridgeChecksum(
-                    receivePacket
-                )
-        ) {
-            decodePacket(
-                receivePacket
-            );
-        }
-
-        receiveIndex = 0;
     }
 }
 
@@ -190,7 +163,7 @@ GamepadState readSakuraInput()
     // stuck input防止
     if (
         millis() - lastPacketMs >
-        250
+        UsbInputReceiver::inputTimeoutMs
     ) {
         remoteInput =
             GamepadState{};
