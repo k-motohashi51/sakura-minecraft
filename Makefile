@@ -1,4 +1,4 @@
-.PHONY: all test
+.PHONY: all test clean
 
 all:
 	@rm -f build/sketch.bin
@@ -15,3 +15,6 @@ test:
 	cmake -S . -B build/pc
 	cmake --build build/pc
 	ctest --test-dir build/pc --output-on-failure
+
+clean:
+	rm -rf build platform/sakura/ReleaseBin
