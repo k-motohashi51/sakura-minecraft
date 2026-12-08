@@ -7,6 +7,7 @@
 #define TFT_CS   10
 #define TFT_DC    9
 #define TFT_RST   8
+#define TFT_BACKLIGHT 6
 
 static volatile unsigned long
 lcdPresentStartUs = 0;
@@ -510,10 +511,13 @@ void lcdInit()
     pinMode(TFT_CS, OUTPUT);
     pinMode(TFT_DC, OUTPUT);
     pinMode(TFT_RST, OUTPUT);
+    pinMode(TFT_BACKLIGHT, OUTPUT);
 
     digitalWrite(TFT_CS, HIGH);
     digitalWrite(TFT_DC, HIGH);
     digitalWrite(TFT_RST, HIGH);
+
+    digitalWrite(TFT_BACKLIGHT, HIGH);
 
     SPI.begin();
 
