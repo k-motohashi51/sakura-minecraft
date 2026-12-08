@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import csv
+import os
 import re
 import subprocess
 import sys
@@ -37,15 +38,10 @@ def get_git_info():
             "HEAD",
         ])
 
-        status = run_command([
-            "git",
-            "-C",
-            str(REPO_ROOT),
-            "status",
-            "--porcelain",
-        ])
-
-        dirty = "YES" if status else "NO"
+        dirty = os.environ.get("SAKURA_BUILD_DIRTY")
+        if dirty not in ("YES", "NO"):
+            status = run_command(["git", "-C", str(REPO_ROOT), "status", "--porcelain"])
+            dirty = "YES" if status else "NO"
 
         return commit, dirty
 

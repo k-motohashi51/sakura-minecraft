@@ -24,6 +24,14 @@ if [[ -f "$project/ReleaseBin/makefile" ]]; then
 fi
 
 log="$workspace/build.log"
+# プロジェクトのインポート時に e² studio が設定ファイルを書き換える前に記録する。
+if changes="$(git -C "$root" status --porcelain 2>/dev/null)"; then
+    if [[ -z "$changes" ]]; then
+        export SAKURA_BUILD_DIRTY=NO
+    else
+        export SAKURA_BUILD_DIRTY=YES
+    fi
+fi
 echo "Building sakura_sketch/ReleaseBin..."
 if ! "$launcher" -nosplash --launcher.suppressErrors -consolelog \
     -application org.eclipse.cdt.managedbuilder.core.headlessbuild \
